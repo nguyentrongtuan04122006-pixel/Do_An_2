@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 
 <head>
     <meta charset="UTF-8">
@@ -13,7 +13,7 @@
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL,wght,GRAD,opsz@0..1,100..700,0..200,20..48"
         rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <title>Document</title>
+    <title>Giỏ hàng — NovaMall</title>
 </head>
 
 <body>
@@ -69,7 +69,7 @@
                                 </div>
                                 <div class="text-muted cart-save"></div>
                             </div>
-                            <button class="btn cart-buy">MUA HÀNG</button>
+                            <button type="button" class="btn cart-buy">MUA HÀNG</button>
                         </div>
                     </div>
                 </div>
@@ -78,7 +78,74 @@
         </div>
     </div>
 
-    </div>
+    <div class="modal fade" id="checkout_modal" tabindex="-1" aria-labelledby="checkout_title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form id="checkout_form" class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title" id="checkout_title">Xác nhận đơn hàng</h2>
+                        <p class="checkout-intro">Kiểm tra sản phẩm và thông tin nhận hàng trước khi đặt hàng.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="checkout_error" class="alert alert-danger d-none" role="alert"></div>
+                    <div class="checkout-grid">
+                        <section class="checkout-summary" aria-labelledby="checkout_summary_title">
+                            <div class="checkout-section-heading">
+                                <h3 id="checkout_summary_title">Thông tin đơn hàng</h3>
+                                <span id="checkout_count" class="checkout-count"></span>
+                            </div>
+                            <div id="checkout_items" class="checkout-items"></div>
+                            <dl class="checkout-totals">
+                                <div>
+                                    <dt>Tạm tính</dt>
+                                    <dd id="checkout_subtotal">0₫</dd>
+                                </div>
+                                <div class="checkout-grand-total">
+                                    <dt>Tổng thanh toán</dt>
+                                    <dd id="checkout_total">0₫</dd>
+                                </div>
+                            </dl>
+                        </section>
+                        <section class="checkout-details" aria-labelledby="checkout_buyer_title">
+                            <h3 id="checkout_buyer_title">Thông tin người mua</h3>
+                            <p class="checkout-account">Tài khoản: <span id="checkout_account"></span></p>
+                            <div class="checkout-field">
+                                <label for="checkout_name" class="form-label">Họ và tên người nhận</label>
+                                <input id="checkout_name" name="name" class="form-control" type="text" required
+                                    maxlength="100" autocomplete="name" placeholder="Nhập họ và tên">
+                            </div>
+                            <div class="checkout-field">
+                                <label for="checkout_phone" class="form-label">Số điện thoại</label>
+                                <input id="checkout_phone" name="phone" class="form-control" type="tel" required
+                                    pattern="0[0-9]{9}" maxlength="10" autocomplete="tel" inputmode="numeric"
+                                    title="Số điện thoại gồm 10 chữ số và bắt đầu bằng 0." placeholder="Ví dụ: 0912345678">
+                            </div>
+                            <div class="checkout-field">
+                                <label for="checkout_address" class="form-label">Địa chỉ nhận hàng</label>
+                                <textarea id="checkout_address" name="address" class="form-control" rows="3" required
+                                    minlength="10" maxlength="500" autocomplete="street-address"
+                                    placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành phố"></textarea>
+                            </div>
+                            <div class="checkout-field">
+                                <label for="checkout_payment" class="form-label">Phương thức thanh toán</label>
+                                <select id="checkout_payment" name="paymentMethod" class="form-select" required>
+                                    <option value="cod">Thanh toán khi nhận hàng (COD)</option>
+                                    <option value="bank">Chuyển khoản QR</option>
+                                    <option value="card">Thẻ ngân hàng</option>
+                                    <option value="novapay">Ví NovaPay</option>
+                                </select>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn checkout-back" data-bs-dismiss="modal">Quay lại giỏ hàng</button>
+                    <button type="submit" class="btn checkout-submit" id="checkout_submit">Đặt hàng</button>
+                </div>
+            </form>
+        </div>
     </div>
     <div class="" id="footer"></div>
 </body>

@@ -390,3 +390,62 @@ body {
 #detail .offcanvas-footer {
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px))
 }
+/* Chi tiết đơn mua thực tế: tách nhãn/giá trị và cho phép xuống dòng. */
+[data-live-order] {
+    --bs-offcanvas-width: 540px;
+}
+[data-live-order] .order-detail-row,
+[data-live-order] .order-current-status {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .5rem 1rem;
+    align-items: start;
+    padding: .5rem 0;
+    line-height: 1.5;
+}
+[data-live-order] .order-detail-row > :last-child,
+[data-live-order] .order-current-status > :last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+[data-live-order] .order-shipping-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: .75rem 1rem;
+    margin: 0;
+    line-height: 1.5;
+}
+[data-live-order] .order-shipping-details dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+[data-live-order] .order-shipping-details dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+[data-live-order] .tl .tm { margin-top: .25rem; line-height: 1.5; }
+[data-live-order] .offcanvas-header .badge { white-space: normal; line-height: 1.5; }
+[data-live-order] .offcanvas-footer { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
+/* Nút xử lý và chi tiết nằm cùng hàng trong bảng đơn hàng. */
+.orders-table .order-actions-cell {
+    width: 1%;
+    padding-right: 1rem;
+    text-align: right;
+    white-space: nowrap;
+}
+.orders-table .order-list-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: .5rem;
+}
+.orders-table .order-list-actions > .btn {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: .35rem .7rem;
+    font-size: .8125rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}

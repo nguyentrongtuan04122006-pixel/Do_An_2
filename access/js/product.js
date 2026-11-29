@@ -200,6 +200,10 @@ export function isValidProductImage(value) {
     return isValidProductAsset(value, "picture");
 }
 
+export function isValidProductVideo(value) {
+    return isValidProductAsset(value, "video");
+}
+
 export function escapeProductHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"

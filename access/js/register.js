@@ -13,7 +13,8 @@ function register() {
         // Lấy dữ liệu
         const fullname = document.querySelector("#fullname").value.trim();
         const account = document.querySelector("#account").value.trim();
-        const address = document.querySelector("#address").value.trim();   // MỚI
+        const phone = document.querySelector("#phone").value.trim().replace(/[\s.-]/g, "");
+        const address = document.querySelector("#address").value.trim();
         const password = document.querySelector("#password").value;
         const repassword = document.querySelector("#repassword").value;
 
@@ -42,7 +43,17 @@ function register() {
             return;
         }
 
-        // MỚI: kiểm tra địa chỉ
+        // Số liên hệ được lưu riêng, kể cả khi tài khoản đăng nhập là email.
+        if (!phone) {
+            showError("phone", "Vui lòng nhập số điện thoại liên hệ!");
+            return;
+        }
+        if (!phoneRegex.test(phone)) {
+            showError("phone", "Số điện thoại phải có 10 chữ số và bắt đầu bằng 0!");
+            return;
+        }
+
+        // Kiểm tra địa chỉ
         if (!address) {
             showError("address", "Vui lòng nhập địa chỉ!");
             return;
@@ -93,7 +104,8 @@ function register() {
                 : 1,
             fullname: fullname,
             account: account,
-            address: address,          // MỚI
+            phone: phone,
+            address: address,
             password: password,
             role: "NGUOI_MUA",
             status: "HOAT_DONG"

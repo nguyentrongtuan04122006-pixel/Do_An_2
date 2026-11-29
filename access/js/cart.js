@@ -1,4 +1,5 @@
 import { escapeProductHtml } from "./product.js";
+import { getCheckoutBuyer, saveOrder } from "./seller_bill.js";
 
 // ==========================================================================
 // CART.JS - QUẢN LÝ GIỎ HÀNG PHÂN BIỆT THEO TỪNG TÀI KHOẢN NGƯỜI DÙNG
@@ -456,14 +457,36 @@ function updateCartTotalSummary(totalSum, selectedCount, totalSave) {
 document.addEventListener("DOMContentLoaded", () => {
     updateHeaderCartCount();
     if (document.getElementById("cart_items_wrapper")) {
+        initCheckout();
         renderCartPage();
     }
 });
 
-/**
- * Xử lý nút MUA HÀNG — tạo đơn hàng và chuyển sang trang đơn mua
- */
-export async function handleCheckout() {
+let checkoutDraft = null;
+let checkoutSubmitting = false;
+
+function checkoutMoney(value) {
+    return Number(value).toLocaleString("vi-VN") + "₫";
+}
+
+function showCheckoutError(message) {
+    const error = document.getElementById("checkout_error");
+    error.textContent = message;
+    error.classList.toggle("d-none", !message);
+}
+
+function initCheckout() {
+    const form = document.getElementById("checkout_form");
+    if (!form) return;
+    form.addEventListener("submit", submitCheckout);
+    document.getElementById("checkout_modal").addEventListener("hidden.bs.modal", () => {
+        checkoutDraft = null;
+        showCheckoutError("");
+    });
+}
+
+// Mua hàng mở phần kiểm tra thông tin; chỉ tạo đơn khi người mua bấm Đặt hàng.
+export function handleCheckout() {
     const user = getCurrentUser();
     if (!user) {
         if (confirm("Bạn cần đăng nhập để mua hàng. Chuyển tới trang đăng nhập?")) {
@@ -480,25 +503,89 @@ export async function handleCheckout() {
         return;
     }
 
-    // Tính tổng tiền
-    let total = 0;
-    selectedItems.forEach(item => {
-        total += (Number(item.price) || 0) * (Number(item.quantity) || 1);
-    });
-
-    // Import order.js và tạo đơn
     try {
-        const orderModuleUrl = new URL("./order.js", import.meta.url);
-        const { saveOrder } = await import(orderModuleUrl.href);
-        const order = saveOrder(selectedItems, total);
-        if (order) {
-            // Làm mới giỏ hàng (đã xóa trong saveOrder)
-            renderCartPage();
-            // Chuyển sang trang đơn mua
-            window.location.href = "/html/order.html";
+        if (selectedItems.some(item => !Number.isFinite(Number(item.price)) || Number(item.price) < 0 ||
+            !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+            throw new Error("Thông tin giá hoặc số lượng sản phẩm không hợp lệ. Vui lòng kiểm tra lại giỏ hàng.");
         }
+        const buyer = getCheckoutBuyer();
+        const total = selectedItems.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+        if (!Number.isFinite(total) || total <= 0) {
+            throw new Error("Thông tin giá hoặc số lượng sản phẩm không hợp lệ. Vui lòng kiểm tra lại giỏ hàng.");
+        }
+        checkoutDraft = { cartKey: getCartStorageKey(), cartSnapshot: JSON.stringify(cart), selectedItems, total };
+        const form = document.getElementById("checkout_form");
+        form.reset();
+        showCheckoutError("");
+        document.getElementById("checkout_name").value = buyer.name || "";
+        document.getElementById("checkout_phone").value = buyer.phone || "";
+        document.getElementById("checkout_address").value = buyer.address || "";
+        document.getElementById("checkout_account").textContent = user.account || buyer.name || "";
+        document.getElementById("checkout_payment").value = "cod";
+        document.getElementById("checkout_count").textContent = selectedItems.reduce((sum, item) => sum + Number(item.quantity), 0) + " sản phẩm";
+        document.getElementById("checkout_items").innerHTML = selectedItems.map(item => {
+            const variant = item.variant || [item.color, item.type].filter(Boolean).join(" / ");
+            return `<article class="checkout-item">
+                <img class="checkout-item-image" src="${escapeProductHtml(item.image)}" alt="${escapeProductHtml(item.name)}">
+                <div class="checkout-item-info">
+                    <div class="checkout-item-name">${escapeProductHtml(item.name)}</div>
+                    <div class="checkout-item-meta">${escapeProductHtml(item.shopName || "NovaMall")}</div>
+                    ${variant ? `<div class="checkout-item-meta">${escapeProductHtml(variant)}</div>` : ""}
+                    <div class="checkout-item-meta">${checkoutMoney(item.price)} × ${Number(item.quantity)}</div>
+                </div>
+                <div class="checkout-item-price">${checkoutMoney(Number(item.price) * Number(item.quantity))}</div>
+            </article>`;
+        }).join("");
+        document.getElementById("checkout_subtotal").textContent = checkoutMoney(total);
+        document.getElementById("checkout_total").textContent = checkoutMoney(total);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("checkout_modal")).show();
     } catch (err) {
-        console.error("Lỗi khi tạo đơn hàng:", err);
-        alert("Có lỗi xảy ra, vui lòng thử lại!");
+        checkoutDraft = null;
+        alert(err.message || "Không thể hiển thị thông tin đơn hàng. Vui lòng thử lại!");
+    }
+}
+
+function submitCheckout(event) {
+    event.preventDefault();
+    if (checkoutSubmitting || !checkoutDraft) return;
+    const form = document.getElementById("checkout_form");
+    if (!form.reportValidity()) return;
+    showCheckoutError("");
+    const button = document.getElementById("checkout_submit");
+    checkoutSubmitting = true;
+    button.disabled = true;
+    try {
+        if (getCartStorageKey() !== checkoutDraft.cartKey) {
+            throw new Error("Tài khoản đã thay đổi. Vui lòng quay lại giỏ hàng để kiểm tra.");
+        }
+        const cart = getCart();
+        if (JSON.stringify(cart) !== checkoutDraft.cartSnapshot) {
+            throw new Error("Giỏ hàng đã thay đổi. Vui lòng quay lại giỏ hàng và bấm Mua hàng để kiểm tra lại.");
+        }
+        const checkout = {
+            buyer: {
+                name: document.getElementById("checkout_name").value.trim(),
+                phone: document.getElementById("checkout_phone").value.trim(),
+                address: document.getElementById("checkout_address").value.trim()
+            },
+            paymentMethod: document.getElementById("checkout_payment").value
+        };
+        const order = saveOrder(checkoutDraft.selectedItems, checkoutDraft.total, checkout);
+        if (!order) throw new Error("Không thể đặt hàng. Vui lòng đăng nhập và thử lại.");
+        // Sau khi lưu đơn, chỉ giữ lại sản phẩm chưa chọn trong giỏ.
+        checkoutDraft = null;
+        try {
+            saveCart(cart.filter(item => item.selected === false));
+        } catch (error) {
+            alert("Đơn hàng đã được tạo nhưng giỏ hàng chưa cập nhật được. Vui lòng kiểm tra Đơn mua trước khi mua lại.");
+        }
+        bootstrap.Modal.getInstance(document.getElementById("checkout_modal")).hide();
+        renderCartPage();
+        window.location.href = "/html/order.html";
+    } catch (err) {
+        showCheckoutError(err.message || "Không thể đặt hàng. Vui lòng thử lại!");
+    } finally {
+        checkoutSubmitting = false;
+        button.disabled = false;
     }
 }

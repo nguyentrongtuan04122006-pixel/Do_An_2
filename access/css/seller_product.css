@@ -191,6 +191,25 @@ body {
     padding: .875rem .625rem;
 }
 
+.nova-table .nova-product-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: .75rem;
+}
+
+.nova-table .nova-product-summary > img {
+    flex: 0 0 50px;
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: .375rem;
+}
+
+.nova-table .nova-product-text {
+    min-width: 0;
+}
+
 .nova-table tbody tr.table-warning-soft > * {
     background-color: #fffaf5;
 }

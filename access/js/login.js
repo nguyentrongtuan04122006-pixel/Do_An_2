@@ -61,6 +61,8 @@ function login() {
             id: user.id,
             fullname: user.fullname,
             account: user.account,
+            address: user.address || "",
+            phone: user.phone || (/^0[0-9]{9}$/.test(user.account || "") ? user.account : ""),
             role: user.role,
             status: user.status
         };

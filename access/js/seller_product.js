@@ -1,5 +1,5 @@
 
-import { getProductList, saveProductList, isValidProductImage } from "./product.js";
+import { getProductList, saveProductList, isValidProductImage, isValidProductVideo } from "./product.js";
 import { getShopList } from "./seller.js";
 
 // Lưu thông tin người bán và sản phẩm
@@ -160,9 +160,13 @@ function renderProducts() {
     $("productTableBody").innerHTML = myProducts.map(product => `
         <tr>
             <td>
-                <img src="${product.image}" width="50">
-                <div>${product.name}</div>
-                <small>${product.sku}</small>
+                <div class="nova-product-summary">
+                    <img src="${product.image}" width="50" height="50" alt="">
+                    <div class="nova-product-text">
+                        <div class="nova-name">${product.name}</div>
+                        <small>${product.sku}</small>
+                    </div>
+                </div>
             </td>
 
             <td>${product.category}</td>
@@ -221,6 +225,7 @@ function openProductForm(id = null) {
     const product = products.find(item => item.id === id);
 
     $("productForm").reset();
+    $("productFormError").hidden = true;
 
     $("productId").value = product ? product.id : "";
     $("productName").value = product ? product.name : "";
@@ -229,6 +234,7 @@ function openProductForm(id = null) {
     $("productNewPrice").value = product ? product.newPrice : "";
     $("productStock").value = product ? product.stock : "";
     $("productImage").value = product ? product.image : "";
+    $("productVideo").value = product ? product.gallery?.video || "" : "";
     $("productDescription").value = product ? product.description || "" : "";
 
     $("productModalTitle").textContent = product
@@ -256,6 +262,7 @@ function submitProduct(event) {
 
     const stock = Number($("productStock").value);
     const image = $("productImage").value.trim();
+    const video = $("productVideo").value.trim();
 
     const name = $("productName").value.trim();
     const category = $("productCategory").value;
@@ -271,6 +278,13 @@ function submitProduct(event) {
     if (!isValidProductImage(image)) {
         return notify("Đường dẫn ảnh không hợp lệ.", "danger");
     }
+
+    if (video && (video.length > 2000 || !isValidProductVideo(video))) {
+        $("productFormError").textContent = "Link video không hợp lệ. Nhập URL HTTP/HTTPS hoặc đường dẫn ../access/video/.";
+        $("productFormError").hidden = false;
+        return;
+    }
+    $("productFormError").hidden = true;
 
     const oldProduct = products.find(item => item.id === id);
 
@@ -293,6 +307,7 @@ function submitProduct(event) {
         newPrice,
         stock,
         image,
+        gallery: { ...oldProduct?.gallery, video },
         description: $("productDescription").value,
         options: collectVariantOptions(),
         status: oldProduct ? oldProduct.status : "DANG_BAN",

@@ -52,14 +52,26 @@
           <div class="register__group">
             <div class="register__label-row">
 
-              <label class="register__label" for="account">SỐ ĐIỆN THOẠI HOẶC EMAIL <span
+              <label class="register__label" for="account">EMAIL <span
                   class="register__required">*</span></label>
             </div>
             <div class="register__input-wrap">
               <span class="material-symbols-outlined">id_card_2</span>
-              <input type="text" id="account" class="register__input" placeholder="0912 345 678 hoặc email@domain.com">
+              <input type="text" id="account" class="register__input" placeholder="email@domain.com">
             </div>
             <label class="register__error" id="account_error"></label>
+          </div>
+          <!-- Số điện thoại liên hệ -->
+          <div class="register__group">
+            <div class="register__label-row">
+              <label class="register__label" for="phone">SỐ ĐIỆN THOẠI LIÊN HỆ <span class="register__required">*</span></label>
+            </div>
+            <div class="register__input-wrap">
+              <span class="material-symbols-outlined">call</span>
+              <input type="tel" id="phone" name="phone" class="register__input" autocomplete="tel" inputmode="tel"
+                placeholder="Ví dụ: 0912345678" aria-required="true" aria-describedby="phone_error">
+            </div>
+            <label class="register__error" id="phone_error" aria-live="polite"></label>
           </div>
           <!-- Địa chỉ -->
           <div class="register__group">
@@ -68,7 +80,7 @@
             </div>
             <div class="register__input-wrap">
               <span class="material-symbols-outlined">home_pin</span>
-              <input type="text" id="address" class="register__input"
+              <input type="text" id="address" name="address" class="register__input" autocomplete="street-address" aria-required="true" aria-describedby="address_error"
                 placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành">
             </div>
             <label class="register__error" id="address_error"></label>

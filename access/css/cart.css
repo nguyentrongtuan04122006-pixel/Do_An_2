@@ -428,3 +428,316 @@
     box-shadow: 0 6px 22px rgba(238, 77, 45, 0.45);
     transform: translateY(-1px);
 }
+
+/* Xác nhận thông tin trước khi đặt hàng. */
+#checkout_modal {
+    --bs-modal-width: 96rem;
+    --bs-modal-margin: 2rem;
+    font-family: var(--bs-body-font-family);
+    font-size: 1.5rem;
+    line-height: 1.5;
+    color: #1e293b;
+}
+
+#checkout_modal .modal-content {
+    border: 0;
+    border-radius: 1.6rem;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, .18);
+}
+
+#checkout_modal .modal-header,
+#checkout_modal .modal-footer {
+    gap: 1.6rem;
+    padding: 2rem 2.4rem;
+    border-color: #e2e8f0;
+}
+
+#checkout_modal .modal-title {
+    font-size: 2.3rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+#checkout_modal .checkout-intro {
+    margin-top: .6rem;
+    font-size: 1.4rem;
+    color: #64748b;
+}
+
+#checkout_modal .btn-close {
+    flex-shrink: 0;
+    padding: 1rem;
+    font-size: 1.2rem;
+}
+
+#checkout_modal .modal-body {
+    padding: 2.4rem;
+    background: #f8fafc;
+}
+
+#checkout_modal .checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.4rem;
+    align-items: start;
+}
+
+#checkout_modal .checkout-summary,
+#checkout_modal .checkout-details {
+    min-width: 0;
+    padding: 2rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1.2rem;
+}
+
+#checkout_modal h3 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #0f172a;
+}
+
+#checkout_modal .checkout-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .6rem 1.2rem;
+    margin-bottom: .8rem;
+}
+
+#checkout_modal .checkout-count,
+#checkout_modal .checkout-account {
+    font-size: 1.3rem;
+    color: #64748b;
+}
+
+#checkout_modal .checkout-account {
+    margin: .6rem 0 1.8rem;
+    overflow-wrap: anywhere;
+}
+
+#checkout_modal .checkout-item {
+    display: grid;
+    grid-template-columns: 6.4rem minmax(0, 1fr) auto;
+    gap: 1.2rem;
+    align-items: start;
+    padding: 1.6rem 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+#checkout_modal .checkout-item-image {
+    width: 6.4rem;
+    height: 6.4rem;
+    object-fit: cover;
+    border: 1px solid #e2e8f0;
+    border-radius: .8rem;
+    background: #f8fafc;
+}
+
+#checkout_modal .checkout-item-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#checkout_modal .checkout-item-name {
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #0f172a;
+}
+
+#checkout_modal .checkout-item-meta {
+    margin-top: .4rem;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: #64748b;
+}
+
+#checkout_modal .checkout-item-price {
+    font-size: 1.4rem;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: #c2410c;
+}
+
+#checkout_modal .checkout-totals {
+    margin: 1.8rem 0 0;
+}
+
+#checkout_modal .checkout-totals > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .6rem 1.2rem;
+    margin-top: 1.2rem;
+}
+
+#checkout_modal .checkout-totals dt {
+    font-weight: 500;
+    color: #475569;
+}
+
+#checkout_modal .checkout-totals dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#checkout_modal .checkout-grand-total {
+    padding-top: 1.4rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+#checkout_modal .checkout-grand-total dt {
+    font-weight: 700;
+    color: #0f172a;
+}
+
+#checkout_modal .checkout-grand-total dd {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #ee4d2d;
+}
+
+#checkout_modal .checkout-field + .checkout-field {
+    margin-top: 1.6rem;
+}
+
+#checkout_modal .form-label {
+    margin-bottom: .6rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #334155;
+}
+
+#checkout_modal .form-control,
+#checkout_modal .form-select {
+    padding: 1rem 1.2rem;
+    border-color: #cbd5e1;
+    border-radius: .8rem;
+    font-size: 1.4rem;
+    line-height: 1.5;
+}
+
+#checkout_modal .form-select {
+    padding-right: 3.4rem;
+}
+
+#checkout_modal textarea.form-control {
+    min-height: 9rem;
+    resize: vertical;
+}
+
+#checkout_modal .form-control:focus,
+#checkout_modal .form-select:focus {
+    border-color: #fb923c;
+    box-shadow: 0 0 0 .3rem rgba(249, 115, 22, .15);
+}
+
+#checkout_modal .alert {
+    padding: 1.2rem 1.6rem;
+    margin-bottom: 2rem;
+    border-radius: .8rem;
+    font-size: 1.4rem;
+}
+
+#checkout_modal .modal-footer .btn {
+    min-height: 4.4rem;
+    margin: 0;
+    padding: 1rem 2.4rem;
+    border-radius: .8rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+#checkout_modal .checkout-back {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+}
+
+#checkout_modal .checkout-back:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+#checkout_modal .checkout-submit {
+    border: 1px solid #ee4d2d;
+    background: #ee4d2d;
+    color: #fff;
+}
+
+#checkout_modal .checkout-submit:not(:disabled):hover {
+    border-color: #d73211;
+    background: #d73211;
+    color: #fff;
+}
+
+#checkout_modal .checkout-submit:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+#checkout_modal .btn:focus-visible {
+    outline: 3px solid #fb923c;
+    outline-offset: 3px;
+}
+
+@media (max-width: 767.98px) {
+    #checkout_modal {
+        --bs-modal-margin: 1rem;
+    }
+
+    #checkout_modal .modal-header,
+    #checkout_modal .modal-body,
+    #checkout_modal .modal-footer {
+        padding: 1.6rem;
+    }
+
+    #checkout_modal .modal-title {
+        font-size: 2rem;
+    }
+
+    #checkout_modal .checkout-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.6rem;
+    }
+
+    #checkout_modal .checkout-summary,
+    #checkout_modal .checkout-details {
+        padding: 1.6rem;
+    }
+
+    #checkout_modal .checkout-item {
+        grid-template-columns: 5.6rem minmax(0, 1fr);
+        gap: .8rem 1.2rem;
+    }
+
+    #checkout_modal .checkout-item-image {
+        width: 5.6rem;
+        height: 5.6rem;
+        grid-row: span 2;
+    }
+
+    #checkout_modal .checkout-item-price {
+        grid-column: 2;
+        text-align: left;
+    }
+
+    #checkout_modal .modal-footer {
+        gap: 1rem;
+    }
+
+    #checkout_modal .modal-footer .btn {
+        flex: 1 1 auto;
+    }
+}
