@@ -232,7 +232,8 @@
     column-gap: 6px;
 }
 
-.order-cancel-btn {
+.order-cancel-btn,
+.order-receive-btn {
     flex-shrink: 0;
     min-height: 40px;
     padding: 8px 18px;
@@ -266,6 +267,19 @@
     color: #64748b;
     opacity: 1;
     cursor: not-allowed;
+}
+
+.order-receive-btn {
+    border-color: var(--order-primary);
+    background: var(--order-primary);
+    color: #fff;
+}
+
+.order-receive-btn:hover,
+.order-receive-btn:active {
+    border-color: var(--order-secondary);
+    background: var(--order-secondary);
+    color: #fff;
 }
 
 /* ===== Empty state ===== */
@@ -328,7 +342,8 @@
 .order-tab-btn:focus-visible,
 .order-login-btn:focus-visible,
 .order-shop-btn:focus-visible,
-.order-cancel-btn:focus-visible {
+.order-cancel-btn:focus-visible,
+.order-receive-btn:focus-visible {
     outline: 3px solid var(--order-secondary);
     outline-offset: 3px;
 }

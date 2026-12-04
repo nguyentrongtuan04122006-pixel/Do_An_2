@@ -1,649 +1,425 @@
-import { getUserList } from "./customer.js";
-import { getProductList, isValidProductImage } from "./product.js";
-import { getShopList } from "./seller.js";
+import {
+    getSellerOrders, updateSellerOrder, orderKey,
+    orderStatuses, orderPaymentMethods, money, escapeHtml
+} from "./order.js";
+import { isValidProductImage } from "./product.js";
 
-// Luồng chính: đọc localStorage -> hiển thị HTML -> xử lý nút -> lưu lại.
-// Đơn mua và trang người bán dùng chung file này, không dùng dữ liệu mẫu.
-
-// 1. TÊN TRẠNG THÁI VÀ CÁC THAO TÁC CỦA NGƯỜI BÁN
-const orderStatuses = {
-    cho_xac_nhan: "Chờ xác nhận", cho_lay: "Chờ lấy hàng",
-    dang_giao: "Đang giao hàng",
-    da_giao: "Đã giao hàng", da_huy: "Đã hủy",
-    huy_cho_duyet: "Hủy chờ duyệt", tra_hang: "Trả hàng / Hoàn tiền",
-    cho_nhan_tra: "Chờ nhận hàng trả", da_hoan: "Đã nhận hàng trả"
-};
-
-const orderPaymentMethods = {
-    cod: "Thanh toán khi nhận hàng (COD)",
-    bank: "Chuyển khoản QR",
-    card: "Thẻ ngân hàng",
-    novapay: "Ví NovaPay"
-};
+// Luồng chính: tải đơn -> hiển thị danh sách/chi tiết -> xử lý -> tải lại.
+// Lấy phần tử HTML theo id để dùng lại khi xử lý giao diện.
+function getElement(id) {
+    return document.getElementById(id);
+}
 
 // from: trạng thái được phép xử lý; to: trạng thái sau khi bấm nút.
 const orderActions = {
-    confirm: { from: ["cho_xac_nhan"], to: "cho_lay", label: "Xác nhận đơn", event: "Shop xác nhận đơn" },
-    ship: { from: ["cho_lay"], to: "dang_giao", label: "Bàn giao vận chuyển", event: "Bàn giao vận chuyển" },
-    deliver: { from: ["dang_giao"], to: "da_giao", label: "Xác nhận đã giao", event: "Giao hàng thành công", ask: "Xác nhận khách đã nhận được hàng?" },
-    cancel: { from: ["cho_xac_nhan", "cho_lay"], to: "da_huy", label: "Hủy đơn", event: "Shop hủy đơn", ask: "Bạn có chắc muốn hủy đơn này?" },
-    "approve-cancel": { from: ["huy_cho_duyet"], to: "da_huy", label: "Đồng ý hủy đơn", event: "Shop đồng ý hủy đơn", ask: "Đồng ý yêu cầu hủy đơn của khách?" },
-    "reject-cancel": { from: ["huy_cho_duyet"], to: "cho_lay", label: "Từ chối hủy", event: "Shop từ chối hủy đơn, tiếp tục chuẩn bị hàng", ask: "Từ chối yêu cầu hủy và tiếp tục xử lý đơn?" },
-    "approve-return": { from: ["tra_hang"], to: "cho_nhan_tra", label: "Chấp nhận trả hàng", event: "Shop chấp nhận trả hàng, chờ nhận hàng trả", ask: "Chấp nhận trả hàng? Thao tác này chưa thực hiện hoàn tiền." },
-    "reject-return": { from: ["tra_hang"], to: "da_giao", label: "Từ chối trả hàng", event: "Shop từ chối yêu cầu trả hàng", ask: "Bạn có chắc muốn từ chối yêu cầu trả hàng?" },
-    "receive-return": { from: ["cho_nhan_tra"], to: "da_hoan", label: "Xác nhận đã nhận hàng trả", event: "Shop đã nhận hàng trả, chờ xử lý hoàn tiền", ask: "Xác nhận shop đã nhận hàng trả? Hoàn tiền cần được xử lý riêng." }
+    confirm: {
+        from: ["cho_xac_nhan"],
+        to: "cho_lay",
+        label: "Xác nhận đơn",
+        event: "Shop xác nhận đơn"
+    },
+    ship: {
+        from: ["cho_lay"],
+        to: "dang_giao",
+        label: "Bàn giao vận chuyển",
+        event: "Bàn giao vận chuyển"
+    },
+    cancel: {
+        from: ["cho_xac_nhan", "cho_lay"],
+        to: "da_huy",
+        label: "Hủy đơn",
+        event: "Shop hủy đơn",
+        ask: "Bạn có chắc muốn hủy đơn này?"
+    },
+    "approve-cancel": {
+        from: ["huy_cho_duyet"],
+        to: "da_huy",
+        label: "Đồng ý hủy đơn",
+        event: "Shop đồng ý hủy đơn",
+        ask: "Đồng ý yêu cầu hủy đơn của khách?"
+    },
+    "reject-cancel": {
+        from: ["huy_cho_duyet"],
+        to: "cho_lay",
+        label: "Từ chối hủy",
+        event: "Shop từ chối hủy đơn, tiếp tục chuẩn bị hàng",
+        ask: "Từ chối yêu cầu hủy và tiếp tục xử lý đơn?"
+    },
+    "approve-return": {
+        from: ["tra_hang"],
+        to: "cho_nhan_tra",
+        label: "Chấp nhận trả hàng",
+        event: "Shop chấp nhận trả hàng, chờ nhận hàng trả",
+        ask: "Chấp nhận trả hàng? Thao tác này chưa thực hiện hoàn tiền."
+    },
+    "reject-return": {
+        from: ["tra_hang"],
+        to: "da_giao",
+        label: "Từ chối trả hàng",
+        event: "Shop từ chối yêu cầu trả hàng",
+        ask: "Bạn có chắc muốn từ chối yêu cầu trả hàng?"
+    },
+    "receive-return": {
+        from: ["cho_nhan_tra"],
+        to: "da_hoan",
+        label: "Xác nhận đã nhận hàng trả",
+        event: "Shop đã nhận hàng trả, chờ xử lý hoàn tiền",
+        ask: "Xác nhận shop đã nhận hàng trả? Hoàn tiền cần được xử lý riêng."
+    }
 };
 
-function getElement(id) { return document.getElementById(id); }
-function money(value) { return Number(value).toLocaleString("vi-VN") + "đ"; }
-
-function escapeHtml(value) {
-    if (value === undefined || value === null) return "";
-    const characters = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-    return String(value).replace(/[&<>"']/g, function (character) {
-        return characters[character];
-    });
-}
-
-function findById(list, id) {
-    for (let i = 0; i < list.length; i++) {
-        if (String(list[i].id) === String(id)) return list[i];
-    }
-    return null;
-}
-
-function readOrderList(key) {
-    const list = JSON.parse(localStorage.getItem(key)) || [];
-    if (!Array.isArray(list)) throw new Error("Dữ liệu đơn hàng không hợp lệ.");
-    return list;
-}
-
-function readUsers() {
-    try { return getUserList(); } catch (error) { return []; }
-}
-
-function getCurrentUser() {
-    try { return JSON.parse(localStorage.getItem("currentUser")); } catch (error) { return null; }
-}
-
-function getOrderStorageKey(user) {
-    if (!user) return null;
-    return "orders_user_" + (user.id || user.account);
-}
-
-function getStatusCode(label) {
-    // Đơn cũ đã đóng gói được gộp vào trạng thái chờ lấy hàng.
-    if (label === "Đã đóng gói") return "cho_lay";
-    const codes = Object.keys(orderStatuses);
-    for (let i = 0; i < codes.length; i++) {
-        if (orderStatuses[codes[i]] === label) return codes[i];
-    }
-    return "cho_xac_nhan";
-}
-
-function resolveOrderBuyer(user, savedBuyer) {
-    user = user || {};
-    savedBuyer = savedBuyer || {};
-    const users = readUsers();
-    let profile = {};
-    for (let i = 0; i < users.length; i++) {
-        if (user.id != null && String(users[i].id) === String(user.id)) {
-            profile = users[i];
-            break;
-        }
-        if (user.id == null && user.account && users[i].account === user.account) {
-            profile = users[i];
-            break;
-        }
-    }
-    const account = profile.account || user.account || "";
-    let phone = savedBuyer.phone || profile.phone || user.phone || "";
-    if (!phone && /^0[0-9]{9}$/.test(account)) phone = account;
-    return {
-        name: savedBuyer.name || profile.fullname || user.fullname || account,
-        phone: phone,
-        address: savedBuyer.address || profile.address || user.address || ""
-    };
-}
-
-// Giữ cách tạo mã cũ để mã của đơn đã có không đổi sau khi sửa giao diện.
-function createTrackingCode(sourceKey, orderId, groupKey) {
-    const identity = JSON.stringify([sourceKey, orderId, groupKey]);
-    let first = 0x811c9dc5;
-    let second = 0x9e3779b9;
-    for (let i = 0; i < identity.length; i++) {
-        first = Math.imul(first ^ identity.charCodeAt(i), 16777619);
-        second = Math.imul(second ^ identity.charCodeAt(i), 2246822519);
-    }
-    return ("NM-" + (first >>> 0).toString(16).padStart(8, "0") + "-" +
-        (second >>> 0).toString(16).padStart(8, "0")).toUpperCase();
-}
-
-// 2. CHIA MỘT ĐƠN MUA THÀNH CÁC PHẦN HÀNG CỦA TỪNG SHOP
-// Chỉ tạo dữ liệu để hiển thị; không ghi đè đơn gốc khi đọc.
-function projectOrders(records, sourceKey) {
-    const products = getProductList();
-    const shops = getShopList();
-    const users = readUsers();
-    const identifier = String(sourceKey || "").replace(/^orders_user_/, "");
-    let buyer = {};
-    for (let i = 0; i < users.length; i++) {
-        let userKey = users[i].id;
-        if (userKey == null) userKey = users[i].account;
-        if (String(userKey) === identifier) buyer = users[i];
-    }
-    const result = [];
-    for (let i = 0; i < records.length; i++) {
-        const order = records[i];
-        if (!Array.isArray(order.items)) throw new Error("Dữ liệu đơn hàng không hợp lệ.");
-        const groups = [];
-        let subtotal = 0;
-        for (let j = 0; j < order.items.length; j++) {
-            const item = Object.assign({}, order.items[j]); // Sao chép, không sửa sản phẩm trong đơn gốc.
-            const product = findById(products, item.id) || {};
-            if (item.shopId == null) item.shopId = product.shopId;
-            if (item.sellerId == null) item.sellerId = product.sellerId;
-            const shop = findById(shops, item.shopId);
-            if (shop && (item.sellerId == null || String(shop.sellerId) === String(item.sellerId))) {
-                item.sellerId = shop.sellerId;
-                item.shopId = shop.id;
-            }
-            item.image = item.image || product.image || "";
-            let groupKey = "unassigned";
-            if (item.sellerId != null && item.shopId != null) groupKey = item.sellerId + ":" + item.shopId;
-            let group = null;
-            for (let k = 0; k < groups.length; k++) {
-                if (groups[k].groupKey === groupKey) group = groups[k];
-            }
-            if (!group) {
-                group = { groupKey: groupKey, sellerId: item.sellerId, shopId: item.shopId, items: [], subtotal: 0 };
-                groups.push(group);
-            }
-            group.items.push(item);
-            group.subtotal += Number(item.price) * Number(item.quantity);
-            subtotal += Number(item.price) * Number(item.quantity);
-        }
-        let allocated = 0;
-        for (let j = 0; j < groups.length; j++) {
-            const group = groups[j];
-            let total = Number(order.totalAmount) - allocated;
-            if (j < groups.length - 1) {
-                let share = 1 / groups.length;
-                if (subtotal) share = group.subtotal / subtotal;
-                total = Math.round(Number(order.totalAmount) * share);
-            }
-            allocated += total;
-            let saved = {};
-            if (order.shopStates && order.shopStates[group.groupKey]) saved = order.shopStates[group.groupKey];
-            const entry = Object.assign({}, order, saved);
-            entry.items = group.items;
-            entry.shopId = group.shopId;
-            entry.sellerId = group.sellerId;
-            entry.groupKey = group.groupKey;
-            entry.sourceKey = sourceKey;
-            entry.totalAmount = total;
-            entry.statusCode = saved.statusCode || getStatusCode(order.status);
-            if (entry.statusCode === "da_dong_goi") entry.statusCode = "cho_lay";
-            if (!orderStatuses[entry.statusCode]) entry.statusCode = getStatusCode(order.status);
-            entry.status = orderStatuses[entry.statusCode];
-            entry.revision = saved.revision || 0;
-            entry.buyer = resolveOrderBuyer(buyer, order.buyer);
-            entry.tracking = String(saved.tracking || order.tracking || "").trim();
-            if (!entry.tracking) entry.tracking = createTrackingCode(sourceKey, order.orderId, group.groupKey);
-            result.push(entry);
-        }
-    }
-    return result;
-}
-
-// 3. ĐẶT HÀNG VÀ XEM ĐƠN MUA — được giỏ hàng và order.html gọi.
-export function getOrders() {
-    const user = getCurrentUser();
-    if (!user) return [];
-    const key = getOrderStorageKey(user);
-    try { return projectOrders(readOrderList(key), key); } catch (error) { return []; }
-}
-
-export function getCheckoutBuyer() {
-    const user = getCurrentUser();
-    return user ? resolveOrderBuyer(user) : null;
-}
-
-function canCancelBuyerOrder(order) {
-    return order.statusCode === "cho_xac_nhan" || order.statusCode === "cho_lay";
-}
-
-export function cancelBuyerOrder(orderId, groupKey) {
-    const user = getCurrentUser();
-    if (!user) throw new Error("Vui lòng đăng nhập để hủy đơn hàng.");
-    const key = getOrderStorageKey(user);
-    const records = readOrderList(key);
-    const orders = projectOrders(records, key);
-    let order = null;
-    for (let i = 0; i < orders.length; i++) {
-        if (orders[i].orderId === orderId && orders[i].groupKey === groupKey) order = orders[i];
-    }
-    if (!order) throw new Error("Không tìm thấy đơn hàng.");
-    if (!canCancelBuyerOrder(order)) {
-        throw new Error("Chỉ có thể hủy đơn đang chờ xác nhận hoặc chờ lấy hàng.");
-    }
-    for (let i = 0; i < records.length; i++) {
-        const record = records[i];
-        if (record.orderId !== orderId) continue;
-        if (!record.shopStates) record.shopStates = {};
-        const saved = Object.assign({}, record.shopStates[groupKey]);
-        saved.statusCode = "da_huy";
-        saved.revision = order.revision + 1;
-        saved.tracking = order.tracking;
-        saved.history = (order.history || []).slice();
-        saved.history.push({ event: "Khách hủy đơn", at: new Date().toISOString() });
-        record.shopStates[groupKey] = saved;
-        localStorage.setItem(key, JSON.stringify(records));
-        return;
-    }
-}
-
-export function saveOrder(cartItems, totalAmount, checkout) {
-    const user = getCurrentUser();
-    if (!user || !cartItems || cartItems.length === 0) return null;
-    let buyer = resolveOrderBuyer(user);
-    let paymentMethod = "cod";
-    if (checkout !== undefined) {
-        const details = checkout && checkout.buyer || {};
-        buyer = {
-            name: String(details.name || "").trim(),
-            phone: String(details.phone || "").trim(),
-            address: String(details.address || "").trim()
-        };
-        if (!buyer.name || buyer.name.length > 100) {
-            throw new Error("Vui lòng nhập họ tên người nhận, tối đa 100 ký tự.");
-        }
-        if (!/^0[0-9]{9}$/.test(buyer.phone)) {
-            throw new Error("Số điện thoại phải có 10 chữ số và bắt đầu bằng 0.");
-        }
-        if (buyer.address.length < 10 || buyer.address.length > 500) {
-            throw new Error("Vui lòng nhập địa chỉ nhận hàng từ 10 đến 500 ký tự.");
-        }
-        paymentMethod = String(checkout && checkout.paymentMethod || "").trim();
-        if (!Object.prototype.hasOwnProperty.call(orderPaymentMethods, paymentMethod)) {
-            throw new Error("Vui lòng chọn phương thức thanh toán hợp lệ.");
-        }
-    }
-    const key = getOrderStorageKey(user);
-    const orders = readOrderList(key);
-    const products = getProductList();
-    const items = [];
-    for (let i = 0; i < cartItems.length; i++) {
-        const item = cartItems[i];
-        const productId = item.id || item.productId;
-        const product = findById(products, productId) || {};
-        let shopId = product.shopId;
-        let sellerId = product.sellerId;
-        if (shopId == null) shopId = item.shopId;
-        if (sellerId == null) sellerId = item.sellerId;
-        let variant = item.variant || "";
-        if (!variant) {
-            variant = item.color || "";
-            if (item.type) {
-                if (variant) variant += " / ";
-                variant += item.type;
-            }
-        }
-        items.push({
-            id: productId, name: item.name, image: item.image,
-            shopId: shopId, sellerId: sellerId, shopName: item.shopName || "NovaMall",
-            price: item.price, originalPrice: item.originalPrice || item.oldPrice || item.price,
-            quantity: item.quantity, variant: variant
-        });
-    }
-    const order = {
-        orderId: "NM" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
-        createdAt: Date.now(),
-        date: new Date().toLocaleDateString("vi-VN", {
-            day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
-        }),
-        buyer: buyer, paymentMethod: paymentMethod, items: items, totalAmount: totalAmount,
-        status: "Chờ xác nhận", shopStates: {}
-    };
-    const shopOrders = projectOrders([order], key);
-    for (let i = 0; i < shopOrders.length; i++) {
-        const part = shopOrders[i];
-        order.shopStates[part.groupKey] = {
-            statusCode: part.statusCode, tracking: part.tracking, revision: 0, history: []
-        };
-    }
-    orders.unshift(order);
-    localStorage.setItem(key, JSON.stringify(orders));
-    return order;
-}
-
-function buyerStatusBadge(status) {
-    let color = "order-status-pending";
-    let icon = "schedule";
-    if (status === "Đang giao hàng") { color = "order-status-shipping"; icon = "local_shipping"; }
-    if (status === "Đã giao hàng") { color = "order-status-delivered"; icon = "check_circle"; }
-    if (status === "Đã hủy") { color = "order-status-cancelled"; icon = "cancel"; }
-    return `<span class="badge ${color} order-status-badge"><span class="material-symbols-outlined">${icon}</span>${escapeHtml(status)}</span>`;
-}
-
-export function renderOrderPage(status = "all") {
-    const wrapper = getElement("order_items_wrapper");
-    if (!wrapper) return;
-    if (!getCurrentUser()) {
-        wrapper.innerHTML = `<div class="order-empty-state text-center">
-            <div class="order-empty-icon mb-3"><span class="material-symbols-outlined order-empty-symbol">receipt_long</span></div>
-            <h5 class="text-muted mb-3">Vui lòng đăng nhập để xem đơn hàng</h5>
-            <a href="/html/login.html" class="btn order-login-btn px-5">Đăng nhập</a></div>`;
-        return;
-    }
-    let orders = getOrders();
-    if (status !== "all") orders = orders.filter(function (order) { return order.status === status; });
-    if (orders.length === 0) {
-        let emptyTitle = "Chưa có đơn hàng nào";
-        let emptyMessage = "Hãy khám phá hàng nghìn sản phẩm hấp dẫn!";
-        if (status !== "all") {
-            emptyTitle = "Không có đơn hàng nào";
-            emptyMessage = "Chưa có đơn hàng ở trạng thái này.";
-        }
-        wrapper.innerHTML = `<div class="order-empty-state text-center">
-            <div class="order-empty-icon mb-3"><span class="material-symbols-outlined order-empty-symbol">shopping_bag</span></div>
-            <h5 class="text-muted mb-2">${emptyTitle}</h5>
-            <p class="text-muted small mb-4">${emptyMessage}</p>
-            <a href="/html/catalog_product.html" class="btn order-shop-btn px-5">Mua sắm ngay</a></div>`;
-        return;
-    }
-    let html = "";
-    for (let i = 0; i < orders.length; i++) {
-        const order = orders[i];
-        let itemsHtml = "";
-        let quantity = 0;
-        for (let j = 0; j < order.items.length; j++) {
-            const item = order.items[j];
-            quantity += Number(item.quantity);
-            let variantHtml = "";
-            if (item.variant) variantHtml = '<div class="order-item-variant text-muted small">Phân loại: ' + escapeHtml(item.variant) + "</div>";
-            itemsHtml += `<div class="order-item d-flex align-items-center gap-3">
-                <img src="${escapeHtml(item.image)}" alt="" class="order-item-img">
-                <div class="order-item-details flex-grow-1"><div class="order-item-name">${escapeHtml(item.name)}</div>
-                    ${variantHtml}<div class="order-item-shop text-muted small"><span class="material-symbols-outlined order-shop-icon">store</span>${escapeHtml(item.shopName)}</div></div>
-                <div class="order-item-amount text-end"><div class="order-item-price">${money(item.price)}</div>
-                    <div class="order-item-qty text-muted small">x${item.quantity}</div></div></div>`;
-        }
-        html += `<div class="order-card mb-4">
-            <div class="order-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div class="order-card-meta"><span class="material-symbols-outlined order-receipt-icon me-1">receipt_long</span><span class="order-id fw-semibold">Đơn hàng #${escapeHtml(order.orderId)}</span>
-                    <span class="order-date text-muted small ms-3">${escapeHtml(order.date)}</span></div>${buyerStatusBadge(order.status)}</div>
-            <div class="order-card-body">${itemsHtml}</div>
-            <div class="order-card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="order-item-count text-muted small">${quantity} sản phẩm</span>
-                <div class="order-card-actions">
-                    <div class="order-total-row"><span class="text-muted me-2">Thành tiền:</span><span class="order-total">${money(order.totalAmount)}</span></div>
-                    <button type="button" class="btn order-cancel-btn" data-cancel-order="${escapeHtml(order.orderId)}"
-                        data-group-key="${escapeHtml(order.groupKey)}" ${canCancelBuyerOrder(order) ? "" : "disabled"}>Hủy đơn</button>
-                </div></div></div>`;
-    }
-    wrapper.innerHTML = html;
-}
-
-// 4. ĐỌC VÀ CẬP NHẬT ĐƠN CỦA NGƯỜI BÁN
-function orderKey(order) {
-    // Một lần mua có thể gồm nhiều shop nên không chỉ so sánh orderId.
-    return JSON.stringify([order.sourceKey, order.orderId, order.groupKey]);
-}
-
-function getSellerOrders() {
-    const seller = JSON.parse(sessionStorage.getItem("currentSeller") || localStorage.getItem("currentSeller") || "null");
-    if (!seller) throw new Error("Vui lòng đăng nhập người bán để xem đơn hàng.");
-    const shops = getShopList();
-    const result = [];
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith("orders_user_")) continue;
-        const parts = projectOrders(readOrderList(key), key);
-        for (let j = 0; j < parts.length; j++) {
-            const order = parts[j];
-            const shop = findById(shops, order.shopId);
-            if (shop && String(shop.sellerId) === String(seller.id) && String(order.sellerId) === String(seller.id)) result.push(order);
-        }
-    }
-    result.sort(function (a, b) {
-        let first = a.createdAt || parseInt(String(a.orderId).replace(/^NM/, ""), 10) || 0;
-        let second = b.createdAt || parseInt(String(b.orderId).replace(/^NM/, ""), 10) || 0;
-        return second - first;
-    });
-    return result;
-}
-
-function updateSellerOrder(order, statusCode, message) {
-    const latestOrders = getSellerOrders();
-    let current = null;
-    for (let i = 0; i < latestOrders.length; i++) {
-        if (orderKey(latestOrders[i]) === orderKey(order)) current = latestOrders[i];
-    }
-    if (!current || current.revision !== order.revision || current.statusCode !== order.statusCode) {
-        throw new Error("Đơn đã thay đổi. Vui lòng tải lại trước khi xử lý.");
-    }
-    const records = readOrderList(order.sourceKey);
-    for (let i = 0; i < records.length; i++) {
-        const record = records[i];
-        if (record.orderId !== order.orderId) continue;
-        if (!record.shopStates) record.shopStates = {};
-        const saved = Object.assign({}, record.shopStates[order.groupKey]);
-        saved.statusCode = statusCode;
-        saved.revision = current.revision + 1;
-        saved.tracking = current.tracking;
-        saved.history = (current.history || []).slice();
-        saved.history.push({ event: message, at: new Date().toISOString() });
-        record.shopStates[order.groupKey] = saved;
-        localStorage.setItem(order.sourceKey, JSON.stringify(records));
-        return;
-    }
-    throw new Error("Không tìm thấy đơn hàng.");
-}
-
-// 5. TẠO HTML TRỰC TIẾP TỪ DỮ LIỆU — không đọc ngược HTML để lấy trạng thái.
+// 1. DỮ LIỆU ĐANG HIỂN THỊ
 let sellerOrders = [];
 let activeFilter = "all";
 let currentPage = 1;
-const pageSize = 10;
 let selectedOrderKey = "";
+const pageSize = 10;
 
-function statusColor(code) {
-    if (code === "da_giao") return "bg-success-subtle text-success-emphasis";
-    if (code === "da_huy" || code === "da_hoan") return "bg-secondary-subtle text-secondary-emphasis";
-    if (code === "huy_cho_duyet" || code === "tra_hang") return "bg-danger-subtle text-danger-emphasis";
-    if (code === "cho_xac_nhan" || code === "cho_nhan_tra") return "bg-warning-subtle text-warning-emphasis";
+// 2. HIỂN THỊ DANH SÁCH VÀ CHI TIẾT
+// Chọn các lớp Bootstrap để tô màu nhãn theo mã trạng thái đơn hàng.
+function statusColor(statusCode) {
+    if (statusCode === "da_giao") {
+        return "bg-success-subtle text-success-emphasis";
+    }
+    if (statusCode === "da_huy" || statusCode === "da_hoan") {
+        return "bg-secondary-subtle text-secondary-emphasis";
+    }
+    if (statusCode === "huy_cho_duyet" || statusCode === "tra_hang") {
+        return "bg-danger-subtle text-danger-emphasis";
+    }
+    if (statusCode === "cho_xac_nhan" || statusCode === "cho_nhan_tra") {
+        return "bg-warning-subtle text-warning-emphasis";
+    }
     return "bg-primary-subtle text-primary-emphasis";
 }
 
+// Tạo nội dung trạng thái thanh toán dựa vào phương thức và trạng thái đơn hàng.
 function paymentText(order) {
-    if (order.statusCode === "da_hoan") return "Chờ xử lý hoàn tiền";
+    if (order.statusCode === "da_hoan") {
+        return "Chờ xử lý hoàn tiền";
+    }
     if (!order.paymentMethod || order.paymentMethod === "cod") {
-        if (order.statusCode === "da_huy") return "Không thu hộ COD";
-        if (order.statusCode === "da_giao") return "Đã thu hộ COD";
+        if (order.statusCode === "da_huy") {
+            return "Không thu hộ COD";
+        }
+        if (order.statusCode === "da_giao") {
+            return "Đã thu hộ COD";
+        }
         return "Chưa thu COD";
     }
-    if (order.statusCode === "da_huy") return "Chờ hoàn tiền";
+    if (order.statusCode === "da_huy") {
+        return "Chờ hoàn tiền";
+    }
     return "Chưa xác minh thanh toán";
 }
 
+// Tạo HTML danh sách sản phẩm; showPrice quyết định có hiển thị đơn giá hay không.
 function productItemsHtml(items, showPrice) {
     let html = "";
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        let image = '<span class="material-symbols-outlined text-secondary" role="img" aria-label="Chưa có ảnh sản phẩm">image</span>';
+    for (const item of items) {
+        let imageHtml = '<span class="material-symbols-outlined text-secondary" role="img" aria-label="Chưa có ảnh sản phẩm">image</span>';
         if (isValidProductImage(item.image)) {
-            image = `<img src="${escapeHtml(item.image)}" alt="" width="48" height="48" class="rounded border flex-shrink-0" style="object-fit:cover">`;
+            imageHtml = `<img src="${escapeHtml(item.image)}" alt="" width="48" height="48"
+                class="rounded border flex-shrink-0" style="object-fit:cover">`;
         }
-        let price = "";
-        if (showPrice) price = money(item.price) + " × ";
-        html += `<div class="d-flex align-items-center gap-2 mb-2">${image}
-            <div><div class="fw-semibold">${escapeHtml(item.name)}</div>
-                <div class="small text-secondary">${escapeHtml(item.variant)} · ${price}${Number(item.quantity)}</div></div></div>`;
+        let priceText = "";
+        if (showPrice) {
+            priceText = money(item.price) + " × ";
+        }
+        html += `
+            <div class="d-flex align-items-center gap-2 mb-2">
+                ${imageHtml}
+                <div>
+                    <div class="fw-semibold">${escapeHtml(item.name)}</div>
+                    <div class="small text-secondary">${escapeHtml(item.variant)} · ${priceText}${Number(item.quantity)}</div>
+                </div>
+            </div>`;
     }
     return html;
 }
 
-function availableActions(status) {
-    const names = Object.keys(orderActions);
-    const result = [];
-    for (let i = 0; i < names.length; i++) {
-        if (orderActions[names[i]].from.indexOf(status) !== -1) result.push(names[i]);
+// Lấy tên các thao tác người bán được phép thực hiện ở trạng thái hiện tại.
+function availableActions(statusCode) {
+    const actionNames = [];
+    for (const actionName of Object.keys(orderActions)) {
+        const action = orderActions[actionName];
+        if (action.from.includes(statusCode)) {
+            actionNames.push(actionName);
+        }
     }
-    return result;
+    return actionNames;
 }
 
-function actionButton(index, name, label) {
-    let color = "btn-primary";
-    if (name === "detail" || name.startsWith("reject-")) color = "btn-outline-secondary";
-    if (name === "cancel") color = "btn-outline-danger";
-    if (!label) label = orderActions[name].label;
-    return `<button type="button" class="btn btn-sm ${color}" data-order-action="${name}" data-order-index="${index}">${label}</button>`;
+// Tạo nút thao tác, gắn vị trí đơn trong sellerOrders và tên hành động để xử lý khi bấm.
+function actionButton(orderIndex, actionName, label) {
+    let buttonColor = "btn-primary";
+    if (actionName === "detail" || actionName.startsWith("reject-")) {
+        buttonColor = "btn-outline-secondary";
+    }
+    if (actionName === "cancel") {
+        buttonColor = "btn-outline-danger";
+    }
+    if (!label) {
+        label = orderActions[actionName].label;
+    }
+    return `
+        <button type="button" class="btn btn-sm ${buttonColor}"
+            data-order-action="${actionName}" data-order-index="${orderIndex}">${label}</button>`;
 }
 
-function sellerRowHtml(order, index) {
-    let primary = "";
-    if (order.statusCode === "cho_xac_nhan") primary = actionButton(index, "confirm", "Xác nhận");
-    if (order.statusCode === "cho_lay") primary = actionButton(index, "ship", "Bàn giao");
+// Tạo một dòng bảng gồm thông tin đơn hàng và các nút xử lý tương ứng.
+function sellerRowHtml(order, orderIndex) {
+    let primaryButton = "";
+    if (order.statusCode === "cho_xac_nhan") {
+        primaryButton = actionButton(orderIndex, "confirm", "Xác nhận");
+    }
+    if (order.statusCode === "cho_lay") {
+        primaryButton = actionButton(orderIndex, "ship", "Bàn giao");
+    }
     const buyer = order.buyer || {};
-    return `<tr data-order-index="${index}" data-order-key="${escapeHtml(orderKey(order))}" data-status="${order.statusCode}">
-        <td class="ps-3"><input class="form-check-input row-chk" type="checkbox" aria-label="Chọn đơn ${escapeHtml(order.orderId)}"></td>
-        <td><a href="#detail" data-order-action="detail" data-order-index="${index}">${escapeHtml(order.orderId)}</a>
-            <div class="mt-2">${productItemsHtml(order.items, false)}</div></td>
-        <td class="d-none d-md-table-cell"><div class="fw-semibold">${escapeHtml(buyer.name)}</div>
-            <div class="small">${escapeHtml(buyer.phone || "Chưa có số điện thoại")}</div>
-            <div class="small">${escapeHtml(buyer.address || "Chưa có địa chỉ")}</div></td>
-        <td><div class="fw-bold">${money(order.totalAmount)}</div><div class="small">${paymentText(order)}</div></td>
-        <td class="d-none d-xl-table-cell"><div class="fw-semibold">${escapeHtml(order.carrier || "Chưa chọn")}</div>
-            <div class="small tnum">${escapeHtml(order.tracking)}</div></td>
-        <td><span class="badge rounded-pill ${statusColor(order.statusCode)}">${orderStatuses[order.statusCode]}</span></td>
-        <td class="order-actions-cell"><div class="order-list-actions">${primary}${actionButton(index, "detail", "Chi tiết")}</div></td></tr>`;
+    return `
+        <tr data-order-index="${orderIndex}">
+            <td class="ps-3">
+                <a href="#detail" data-order-action="detail" data-order-index="${orderIndex}">${escapeHtml(order.orderId)}</a>
+                <div class="mt-2">${productItemsHtml(order.items, false)}</div>
+            </td>
+            <td class="d-none d-md-table-cell">
+                <div class="fw-semibold">${escapeHtml(buyer.name)}</div>
+                <div class="small">${escapeHtml(buyer.phone || "Chưa có số điện thoại")}</div>
+                <div class="small">${escapeHtml(buyer.address || "Chưa có địa chỉ")}</div>
+            </td>
+            <td>
+                <div class="fw-bold">${money(order.totalAmount)}</div>
+                <div class="small">${paymentText(order)}</div>
+            </td>
+            <td class="d-none d-xl-table-cell">
+                <div class="fw-semibold">${escapeHtml(order.carrier || "Chưa chọn")}</div>
+                <div class="small tnum">${escapeHtml(order.tracking)}</div>
+            </td>
+            <td>
+                <span class="badge rounded-pill ${statusColor(order.statusCode)}">${orderStatuses[order.statusCode]}</span>
+            </td>
+            <td class="order-actions-cell">
+                <div class="order-list-actions">${primaryButton}${actionButton(orderIndex, "detail", "Chi tiết")}</div>
+            </td>
+        </tr>`;
 }
 
+// Bọc tiêu đề và nội dung HTML thành một mục trong khung chi tiết đơn hàng.
 function detailSection(title, content) {
-    return `<section class="mb-4"><h3 class="sec-title">${title}</h3>${content}</section>`;
+    return `
+        <section class="mb-4">
+            <h3 class="sec-title">${title}</h3>
+            ${content}
+        </section>`;
 }
 
+// Tạo các mục sản phẩm, thanh toán và thông tin giao nhận của một đơn hàng.
 function orderSectionsHtml(order) {
     const buyer = order.buyer || {};
-    const paymentMethod = orderPaymentMethods[order.paymentMethod || "cod"] || "Chưa chọn";
+    const paymentMethod = orderPaymentMethods[order.paymentMethod || "cod"] || "Phương thức không còn hỗ trợ";
     let html = detailSection("Sản phẩm", productItemsHtml(order.items, true));
-    html += detailSection("Thanh toán", `<div class="order-detail-row sum-total"><span>Khách thanh toán</span><strong>${money(order.totalAmount)}</strong></div>
-        <div class="order-detail-row"><span>Phương thức</span><span>${escapeHtml(paymentMethod)}</span></div>
-        <div class="order-detail-row"><span>Trạng thái</span><span>${paymentText(order)}</span></div>`);
-    html += detailSection("Giao nhận", `<dl class="order-shipping-details">
-        <dt>Người nhận</dt><dd>${escapeHtml(buyer.name || "Chưa cung cấp")}</dd>
-        <dt>Điện thoại</dt><dd>${escapeHtml(buyer.phone || "Chưa cung cấp")}</dd>
-        <dt>Địa chỉ</dt><dd>${escapeHtml(buyer.address || "Chưa cung cấp")}</dd>
-        <dt>Mã vận đơn</dt><dd class="tnum">${escapeHtml(order.tracking)}</dd></dl>`);
+    html += detailSection("Thanh toán", `
+        <div class="order-detail-row sum-total">
+            <span>Khách thanh toán</span>
+            <strong>${money(order.totalAmount)}</strong>
+        </div>
+        <div class="order-detail-row">
+            <span>Phương thức</span>
+            <span>${escapeHtml(paymentMethod)}</span>
+        </div>
+        <div class="order-detail-row">
+            <span>Trạng thái</span>
+            <span>${paymentText(order)}</span>
+        </div>`);
+    html += detailSection("Giao nhận", `
+        <dl class="order-shipping-details">
+            <dt>Người nhận</dt>
+            <dd>${escapeHtml(buyer.name || "Chưa cung cấp")}</dd>
+            <dt>Điện thoại</dt>
+            <dd>${escapeHtml(buyer.phone || "Chưa cung cấp")}</dd>
+            <dt>Địa chỉ</dt>
+            <dd>${escapeHtml(buyer.address || "Chưa cung cấp")}</dd>
+            <dt>Mã vận đơn</dt>
+            <dd class="tnum">${escapeHtml(order.tracking)}</dd>
+        </dl>`);
     return html;
 }
 
-function fillDetail(index) {
-    const order = sellerOrders[index];
+// Điền thông tin, lịch sử và các thao tác của sellerOrders[orderIndex] vào khung chi tiết dùng chung.
+function fillDetail(orderIndex) {
+    const order = sellerOrders[orderIndex];
     const detail = getElement("detail");
-    let timeline = '<ol class="tl"><li class="done"><span class="dot"></span><div class="tt">Khách đặt hàng</div></li>';
-    const history = order.history || [];
-    for (let i = 0; i < history.length; i++) {
-        timeline += `<li class="done"><span class="dot"></span><div class="tt">${escapeHtml(history[i].event)}</div>
-            <div class="tm">${escapeHtml(new Date(history[i].at).toLocaleString("vi-VN"))}</div></li>`;
+    let timelineHtml = `
+        <ol class="tl">
+            <li class="done">
+                <span class="dot"></span>
+                <div class="tt">Khách đặt hàng</div>
+            </li>`;
+    const orderHistory = order.history || [];
+    for (const historyEntry of orderHistory) {
+        timelineHtml += `
+            <li class="done">
+                <span class="dot"></span>
+                <div class="tt">${escapeHtml(historyEntry.event)}</div>
+                <div class="tm">${escapeHtml(new Date(historyEntry.at).toLocaleString("vi-VN"))}</div>
+            </li>`;
     }
-    timeline += "</ol>";
-    let buttons = "";
-    const actions = availableActions(order.statusCode);
-    for (let i = 0; i < actions.length; i++) buttons += actionButton(index, actions[i]);
-    let printLabel = "In chi tiết đơn";
-    if (order.statusCode === "da_giao") printLabel = "In hóa đơn";
-    // Nút in chỉ hiển thị giao diện, không gắn xử lý JavaScript.
-    buttons += `<button type="button" class="btn btn-sm btn-outline-secondary">${printLabel}</button>`;
-    detail.querySelector(".offcanvas-header").innerHTML = `<h2 class="h5 mb-0 text-break">${escapeHtml(order.orderId)}</h2>
+    timelineHtml += "</ol>";
+
+    let buttonsHtml = "";
+    for (const actionName of availableActions(order.statusCode)) {
+        buttonsHtml += actionButton(orderIndex, actionName);
+    }
+    if (order.statusCode === "dang_giao") {
+        buttonsHtml = '<span class="small text-body-secondary">Chờ khách xác nhận đã nhận hàng.</span>';
+    }
+
+    detail.querySelector(".offcanvas-header").innerHTML = `
+        <h2 class="h5 mb-0 text-break">${escapeHtml(order.orderId)}</h2>
         <span class="badge rounded-pill ${statusColor(order.statusCode)}">${order.status}</span>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>`;
-    const progress = '<div class="order-current-status mb-3"><span>Trạng thái đơn hàng</span><strong>' + escapeHtml(order.status) + "</strong></div>" + timeline;
-    detail.querySelector(".offcanvas-body").innerHTML = detailSection("Tiến trình đơn hàng", progress) + orderSectionsHtml(order);
-    detail.querySelector(".offcanvas-footer").innerHTML = buttons;
+    const progressHtml = `
+        <div class="order-current-status mb-3">
+            <span>Trạng thái đơn hàng</span>
+            <strong>${escapeHtml(order.status)}</strong>
+        </div>` + timelineHtml;
+    detail.querySelector(".offcanvas-body").innerHTML =
+        detailSection("Tiến trình đơn hàng", progressHtml) + orderSectionsHtml(order);
+    detail.querySelector(".offcanvas-footer").innerHTML = buttonsHtml;
 }
 
+// Kiểm tra đơn có thuộc bộ lọc trạng thái hay được hiển thị trong tab Tất cả hay không.
 function matchesTab(order, filter) {
-    return filter === "all" || filter.split(" ").indexOf(order.statusCode) !== -1;
+    if (filter === "all") {
+        return true;
+    }
+    const statusesInTab = filter.split(" ");
+    return statusesInTab.includes(order.statusCode);
 }
 
+// Tạo nút phân trang; page là trang cần đến, disabled dùng để khóa nút khi cần.
 function pageButton(label, page, disabled) {
-    let css = "page-item";
-    let disabledText = "";
-    if (disabled) { css += " disabled"; disabledText = "disabled"; }
-    if (page === currentPage && label === String(page)) css += " active";
-    return `<li class="${css}"><button type="button" class="page-link" data-page="${page}" ${disabledText}>${label}</button></li>`;
+    let pageClass = "page-item";
+    let disabledAttribute = "";
+    if (disabled) {
+        pageClass += " disabled";
+        disabledAttribute = "disabled";
+    }
+    if (page === currentPage && label === String(page)) {
+        pageClass += " active";
+    }
+    return `
+        <li class="${pageClass}">
+            <button type="button" class="page-link" data-page="${page}" ${disabledAttribute}>${label}</button>
+        </li>`;
 }
 
-function renderSellerOrders() {
-    const checkedKeys = [];
-    const oldRows = getElement("list").querySelectorAll("tr[data-order-index]");
-    for (let i = 0; i < oldRows.length; i++) {
-        if (oldRows[i].querySelector(".row-chk").checked) checkedKeys.push(oldRows[i].dataset.orderKey);
-        oldRows[i].remove();
-    }
-    const indices = [];
-    for (let i = 0; i < sellerOrders.length; i++) {
-        if (matchesTab(sellerOrders[i], activeFilter)) indices.push(i);
-    }
-    const pages = Math.max(1, Math.ceil(indices.length / pageSize));
-    currentPage = Math.max(1, Math.min(currentPage, pages));
-    const start = (currentPage - 1) * pageSize;
-    const end = Math.min(start + pageSize, indices.length);
-    for (let i = start; i < end; i++) {
-        const index = indices[i];
-        getElement("list").insertAdjacentHTML("beforeend", sellerRowHtml(sellerOrders[index], index));
-        if (checkedKeys.indexOf(orderKey(sellerOrders[index])) !== -1) {
-            getElement("list").lastElementChild.querySelector(".row-chk").checked = true;
-        }
-    }
-    getElement("emptyRow").classList.toggle("d-none", indices.length > 0);
-    getElement("countText").textContent = "Hiển thị " + (end - start) + " trên " + indices.length + " đơn";
+// Cập nhật tab đang chọn và đếm số đơn thuộc từng tab trạng thái.
+function updateStatusTabs() {
     const tabs = getElement("tabs").querySelectorAll("[data-filter]");
-    for (let i = 0; i < tabs.length; i++) {
-        let count = 0;
-        for (let j = 0; j < sellerOrders.length; j++) {
-            if (matchesTab(sellerOrders[j], tabs[i].dataset.filter)) count++;
+    for (const tab of tabs) {
+        const isActive = tab.dataset.filter === activeFilter;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-selected", String(isActive));
+
+        let orderCount = 0;
+        for (const order of sellerOrders) {
+            if (matchesTab(order, tab.dataset.filter)) {
+                orderCount++;
+            }
         }
-        const active = tabs[i].dataset.filter === activeFilter;
-        tabs[i].classList.toggle("active", active);
-        tabs[i].setAttribute("aria-selected", String(active));
-        tabs[i].querySelector(".badge").textContent = count;
+        tab.querySelector(".badge").textContent = orderCount;
     }
-    let pagination = pageButton("Trước", currentPage - 1, currentPage === 1);
-    for (let i = 1; i <= pages; i++) pagination += pageButton(String(i), i, false);
-    pagination += pageButton("Sau", currentPage + 1, currentPage === pages);
-    document.querySelector(".pagination").innerHTML = pagination;
-    updateSelection();
 }
 
-// 6. XỬ LÝ CÁC NÚT TRÊN GIAO DIỆN
+// Tạo các nút Trước, số trang và Sau theo tổng số trang của danh sách đã lọc.
+function updatePagination(totalPages) {
+    let paginationHtml = pageButton("Trước", currentPage - 1, currentPage === 1);
+    for (let page = 1; page <= totalPages; page++) {
+        paginationHtml += pageButton(String(page), page, false);
+    }
+    paginationHtml += pageButton("Sau", currentPage + 1, currentPage === totalPages);
+    document.querySelector(".pagination").innerHTML = paginationHtml;
+}
+
+// Lọc đơn theo tab, chia trang rồi cập nhật bảng, số lượng đơn và các nút phân trang.
+function renderSellerOrders() {
+    // Bước 1: Lấy các đơn thuộc tab trạng thái đang chọn.
+    const filteredOrders = [];
+    for (const order of sellerOrders) {
+        if (matchesTab(order, activeFilter)) {
+            filteredOrders.push(order);
+        }
+    }
+
+    // Bước 2: Chọn trang hợp lệ và hiển thị các đơn trên trang đó.
+    let totalPages = Math.ceil(filteredOrders.length / pageSize);
+    if (totalPages < 1) {
+        totalPages = 1;
+    }
+    if (currentPage < 1) {
+        currentPage = 1;
+    }
+    if (currentPage > totalPages) {
+        currentPage = totalPages;
+    }
+    const startIndex = (currentPage - 1) * pageSize;
+    const pageOrders = filteredOrders.slice(startIndex, startIndex + pageSize);
+    let rowsHtml = "";
+    for (const order of pageOrders) {
+        const orderIndex = sellerOrders.indexOf(order);
+        rowsHtml += sellerRowHtml(order, orderIndex);
+    }
+    if (rowsHtml === "") {
+        rowsHtml = '<tr><td colspan="6" class="text-center py-5 text-body-secondary">Không có đơn hàng để hiển thị.</td></tr>';
+    }
+    getElement("list").innerHTML = rowsHtml;
+    getElement("countText").textContent = `Hiển thị ${pageOrders.length} trên ${filteredOrders.length} đơn`;
+
+    // Bước 3: Cập nhật số đơn trên từng tab và các nút chuyển trang.
+    updateStatusTabs();
+    updatePagination(totalPages);
+}
+
+// 3. TẢI ĐƠN VÀ XỬ LÝ THAO TÁC
+// Hiện thông báo ngắn bằng toast; message là nội dung cần báo cho người bán.
 function notify(message) {
     getElement("toastBody").textContent = message;
     bootstrap.Toast.getOrCreateInstance(getElement("toast"), { delay: 3500 }).show();
 }
 
+// Đóng khung chi tiết, bỏ đơn đang chọn và xóa nội dung chi tiết cũ.
 function closeDetail() {
     selectedOrderKey = "";
     const detail = getElement("detail");
-    const instance = bootstrap.Offcanvas.getInstance(detail);
-    if (instance) instance.hide();
+    const detailPanel = bootstrap.Offcanvas.getInstance(detail);
+    if (detailPanel) {
+        detailPanel.hide();
+    }
     detail.querySelector(".offcanvas-body").innerHTML = "";
     detail.querySelector(".offcanvas-footer").innerHTML = "";
 }
 
+// Tải đơn của người bán, vẽ lại danh sách và cập nhật khung chi tiết nếu có đơn đang chọn.
+// Nếu tải thất bại, xóa dữ liệu hiển thị cũ và thông báo lỗi.
 function loadSellerOrders() {
     try {
         sellerOrders = getSellerOrders();
         renderSellerOrders();
         if (selectedOrderKey) {
-            let index = -1;
-            for (let i = 0; i < sellerOrders.length; i++) {
-                if (orderKey(sellerOrders[i]) === selectedOrderKey) index = i;
+            let selectedOrderIndex = -1;
+            for (let orderIndex = 0; orderIndex < sellerOrders.length; orderIndex++) {
+                if (orderKey(sellerOrders[orderIndex]) === selectedOrderKey) {
+                    selectedOrderIndex = orderIndex;
+                    break;
+                }
             }
-            if (index >= 0) fillDetail(index);
-            else closeDetail();
+            if (selectedOrderIndex >= 0) {
+                fillDetail(selectedOrderIndex);
+            } else {
+                closeDetail();
+            }
         }
     } catch (error) {
         sellerOrders = [];
@@ -653,128 +429,147 @@ function loadSellerOrders() {
     }
 }
 
-function performAction(index, name) {
-    const order = sellerOrders[index];
-    if (!order || availableActions(order.statusCode).indexOf(name) === -1) return;
-    const action = orderActions[name];
-    if (action.ask && !window.confirm(action.ask + "\nĐơn: " + order.orderId)) return;
+// Kiểm tra thao tác được phép, hỏi xác nhận nếu cần rồi cập nhật trạng thái đơn.
+// Sau khi lưu, tải lại danh sách và thông báo kết quả cho người bán.
+function performAction(orderIndex, actionName) {
+    const order = sellerOrders[orderIndex];
+    if (!order) {
+        return;
+    }
+    if (!availableActions(order.statusCode).includes(actionName)) {
+        return;
+    }
+    const action = orderActions[actionName];
+    if (action.ask) {
+        const confirmed = window.confirm(action.ask + "\nĐơn: " + order.orderId);
+        if (!confirmed) {
+            return;
+        }
+    }
     try {
         updateSellerOrder(order, action.to, action.event);
         loadSellerOrders();
         notify(action.event + " · " + order.orderId);
-    } catch (error) { notify(error.message); }
-}
-
-function handleOrderClick(event) {
-    const button = event.target.closest("[data-order-action]");
-    if (!button) return;
-    event.preventDefault();
-    const index = Number(button.dataset.orderIndex);
-    const order = sellerOrders[index];
-    if (!order) return;
-    const action = button.dataset.orderAction;
-    if (action === "detail") {
-        selectedOrderKey = orderKey(order);
-        fillDetail(index);
-        bootstrap.Offcanvas.getOrCreateInstance(getElement("detail")).show();
-    } else {
-        performAction(index, action);
+    } catch (error) {
+        notify(error.message);
     }
 }
 
+// Đọc đơn và hành động từ nút vừa bấm để mở chi tiết hoặc thực hiện thao tác xử lý đơn.
+function handleOrderClick(event) {
+    const button = event.target.closest("[data-order-action]");
+    if (!button) {
+        return;
+    }
+    event.preventDefault();
+    const orderIndex = Number(button.dataset.orderIndex);
+    const order = sellerOrders[orderIndex];
+    if (!order) {
+        return;
+    }
+    const actionName = button.dataset.orderAction;
+    if (actionName === "detail") {
+        selectedOrderKey = orderKey(order);
+        fillDetail(orderIndex);
+        bootstrap.Offcanvas.getOrCreateInstance(getElement("detail")).show();
+    } else {
+        performAction(orderIndex, actionName);
+    }
+}
+
+// Cập nhật tham số status trên URL theo tab đang chọn mà không tải lại trang.
 function updateStatusUrl() {
     const url = new URL(window.location.href);
-    if (activeFilter === "all") url.searchParams.delete("status");
-    else url.searchParams.set("status", activeFilter.split(" ")[0]);
+    if (activeFilter === "all") {
+        url.searchParams.delete("status");
+    } else {
+        url.searchParams.set("status", activeFilter.split(" ")[0]);
+    }
     window.history.replaceState(window.history.state, "", url);
 }
 
+// Đọc status từ URL để chọn tab ban đầu.
 function restoreStatusFilter() {
-    let status = new URLSearchParams(window.location.search).get("status");
-    if (status === "da_dong_goi") status = "cho_lay";
+    const status = new URLSearchParams(window.location.search).get("status");
     activeFilter = "all";
     const tabs = getElement("tabs").querySelectorAll("[data-filter]");
-    for (let i = 0; i < tabs.length; i++) {
-        const filter = tabs[i].dataset.filter;
-        if (filter === status || filter.split(" ").indexOf(status) !== -1) activeFilter = filter;
+    for (const tab of tabs) {
+        const filter = tab.dataset.filter;
+        if (filter === status || filter.split(" ").includes(status)) {
+            activeFilter = filter;
+        }
     }
 }
 
+// Đổi bộ lọc theo tab được bấm, trở về trang đầu và cập nhật danh sách cùng URL.
 function handleTabClick(event) {
     const tab = event.target.closest("[data-filter]");
-    if (!tab) return;
+    if (!tab) {
+        return;
+    }
     activeFilter = tab.dataset.filter;
     currentPage = 1;
     renderSellerOrders();
     updateStatusUrl();
 }
 
+// Chuyển tới trang được bấm nếu nút phân trang không bị khóa, rồi vẽ lại danh sách.
 function handlePageClick(event) {
     const button = event.target.closest("[data-page]");
-    if (!button || button.disabled) return;
+    if (!button || button.disabled) {
+        return;
+    }
     currentPage = Number(button.dataset.page);
     renderSellerOrders();
 }
 
-function selectAllRows() {
-    const checkboxes = getElement("list").querySelectorAll(".row-chk");
-    for (let i = 0; i < checkboxes.length; i++) checkboxes[i].checked = getElement("chkAll").checked;
-    updateSelection();
-}
-
-function updateSelection() {
-    const checkboxes = getElement("list").querySelectorAll(".row-chk");
-    let selected = 0;
-    for (let i = 0; i < checkboxes.length; i++) {
-        if (checkboxes[i].checked) selected++;
-    }
-    getElement("chkAll").disabled = checkboxes.length === 0;
-    getElement("chkAll").checked = checkboxes.length > 0 && selected === checkboxes.length;
-    getElement("chkAll").indeterminate = selected > 0 && selected < checkboxes.length;
-}
-
+// Tải lại đơn khi tab trình duyệt khác thay đổi đơn hàng hoặc dữ liệu người bán, shop, sản phẩm, người mua.
 function handleStorageChange(event) {
-    if (event.key === null || event.key.startsWith("orders_user_") ||
-        ["currentSeller", "shopList", "productList", "userList"].indexOf(event.key) !== -1) loadSellerOrders();
+    if (event.key === null) {
+        loadSellerOrders();
+        return;
+    }
+    const relatedKeys = ["currentSeller", "shopList", "productList", "userList"];
+    if (event.key.startsWith("orders_user_") || relatedKeys.includes(event.key)) {
+        loadSellerOrders();
+    }
 }
 
+// Áp dụng giao diện sáng hoặc tối của Bootstrap theo cài đặt hệ điều hành.
 function updateTheme() {
     let theme = "light";
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        theme = "dark";
+    }
     document.documentElement.setAttribute("data-bs-theme", theme);
 }
 
+// 4. KHỞI TẠO TRANG NGƯỜI BÁN
+// Gắn các sự kiện cho danh sách, chi tiết, phân trang và thay đổi dữ liệu giữa các tab.
+// Sau đó khôi phục bộ lọc, áp dụng giao diện sáng/tối và tải danh sách đơn ban đầu.
 function initSellerOrders() {
-    if (!document.body.classList.contains("seller-body") || !getElement("list") || !getElement("tabs")) return;
-    // Chỉ có một khung chi tiết, tái sử dụng khi bấm các đơn khác nhau.
-    const detail = document.createElement("div");
-    detail.id = "detail";
-    detail.className = "offcanvas offcanvas-end";
-    detail.dataset.liveOrder = "true";
-    detail.tabIndex = -1;
-    detail.setAttribute("aria-label", "Chi tiết đơn hàng");
-    detail.innerHTML = '<div class="offcanvas-header align-items-start gap-3"></div><div class="offcanvas-body"></div><div class="offcanvas-footer border-top p-3 d-flex flex-wrap gap-2"></div>';
-    detail.addEventListener("hidden.bs.offcanvas", function () { selectedOrderKey = ""; });
-    document.body.appendChild(detail);
-
+    getElement("detail").addEventListener("hidden.bs.offcanvas", function () {
+        selectedOrderKey = "";
+    });
     getElement("tabs").addEventListener("click", handleTabClick);
-    getElement("chkAll").addEventListener("change", selectAllRows);
-    getElement("list").addEventListener("change", updateSelection);
+    getElement("list").addEventListener("click", handleOrderClick);
+    getElement("detail").addEventListener("click", handleOrderClick);
     document.querySelector(".pagination").addEventListener("click", handlePageClick);
-    document.addEventListener("click", handleOrderClick);
     window.addEventListener("storage", handleStorageChange);
 
     restoreStatusFilter();
     if (window.matchMedia) {
         updateTheme();
         const media = window.matchMedia("(prefers-color-scheme: dark)");
-        if (media.addEventListener) media.addEventListener("change", updateTheme);
+        if (media.addEventListener) {
+            media.addEventListener("change", updateTheme);
+        }
     }
     loadSellerOrders();
 }
 
-// Khi giỏ hàng import file này, chỉ dùng hàm đặt hàng, không khởi tạo trang người bán.
-if (typeof document !== "undefined") {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSellerOrders);
-    else initSellerOrders();
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSellerOrders);
+} else {
+    initSellerOrders();
 }

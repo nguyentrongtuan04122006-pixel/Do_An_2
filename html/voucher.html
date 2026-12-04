@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kho voucher - NovaMall</title>
+  <link rel="stylesheet" href="../access/bootstrap-5.3.8-dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="../access/css/main.css">
+  <link rel="stylesheet" href="../access/css/base.css">
+  <link rel="stylesheet" href="../access/css/responsive.css">
+  <link rel="stylesheet" href="../access/css/voucher.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+</head>
+<body>
+  <div id="header"></div>
+  <main class="voucher-collection-page">
+    <section class="voucher-hero">
+      <div class="voucher-hero-content">
+        <span class="voucher-hero-kicker"><span class="material-symbols-outlined">redeem</span> ƯU ĐÃI DÀNH CHO BẠN</span>
+        <h1>Kho voucher NovaMall</h1>
+        <p>Thu thập mã giảm giá và áp dụng tại giỏ hàng để tiết kiệm cho đơn mua tiếp theo.</p>
+      </div>
+      <div class="voucher-hero-art" aria-hidden="true"><span class="material-symbols-outlined">confirmation_number</span></div>
+    </section>
+
+    <section class="voucher-collection-content">
+      <div class="voucher-collection-toolbar">
+        <div class="voucher-collection-tabs" role="tablist" aria-label="Danh sách voucher">
+          <button class="active" type="button" data-voucher-tab="available">Tất cả voucher</button>
+          <button type="button" data-voucher-tab="collected">Voucher của tôi <span id="my-voucher-count">0</span></button>
+        </div>
+        <label class="voucher-search"><span class="material-symbols-outlined">search</span><input id="voucher-search" type="search" placeholder="Tìm mã giảm giá"></label>
+      </div>
+      <div id="voucher-collection-grid" class="voucher-collection-grid" aria-live="polite"></div>
+    </section>
+  </main>
+  <div id="footer"></div>
+  <script src="../access/js/layout.js"></script>
+  <script type="module" src="../access/js/voucher-collection.js"></script>
+</body>
+</html>

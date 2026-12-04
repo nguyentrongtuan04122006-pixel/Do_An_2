@@ -46,14 +46,14 @@
 
           <!-- Bộ lọc thời gian & Thao tác xuất -->
           <div class="report-filter-group">
-            <div class="report-time-tabs">
+            <div class="report-time-tabs" id="reportTimeTabs">
               <button type="button" class="report-time-tab" data-period="today">Hôm nay</button>
               <button type="button" class="report-time-tab" data-period="days7">7 ngày</button>
               <button type="button" class="report-time-tab active" data-period="days30">30 ngày qua</button>
               <button type="button" class="report-time-tab" data-period="month">Tháng này</button>
             </div>
 
-            <div class="report-date-picker" title="Chọn khoảng thời gian tùy chỉnh">
+            <div class="report-date-picker" id="reportDatePicker" title="Chọn khoảng thời gian tùy chỉnh">
               <span class="material-symbols-outlined fs-5 text-secondary">calendar_today</span>
               <span id="dateRangeText">01/11/2024 - 30/11/2024</span>
             </div>
@@ -76,7 +76,98 @@
               <span class="material-symbols-outlined fs-5">bar_chart</span>
               Thống Kê Đơn Hàng
             </button>
+            <button type="button" class="report-view-btn" id="btnViewInventory" onclick="switchReportView('canh_bao_kho')">
+              <span class="material-symbols-outlined fs-5">inventory</span>
+              Cảnh Báo Tồn Kho
+            </button>
           </div>
+        </div>
+
+        <!-- CẢNH BÁO TỒN KHO: DỮ LIỆU HIỆN TẠI CỦA GIAN HÀNG -->
+        <div id="viewInventory" class="report-view-container">
+          <div id="inventoryReportError" class="alert alert-danger" role="alert" hidden></div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+              <div class="report-kpi-card blue">
+                <div class="report-kpi-header">
+                  <span class="report-kpi-title">Sản phẩm cần bổ sung</span>
+                  <div class="report-kpi-icon-box blue"><span class="material-symbols-outlined">inventory_2</span></div>
+                </div>
+                <div class="report-kpi-value" id="inventoryWarningTotal" aria-live="polite">—</div>
+                <div class="report-kpi-details">Tồn kho dưới 10 đơn vị, bao gồm hàng đã hết</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="report-kpi-card orange">
+                <div class="report-kpi-header">
+                  <span class="report-kpi-title">Sắp hết hàng</span>
+                  <div class="report-kpi-icon-box orange"><span class="material-symbols-outlined">warning</span></div>
+                </div>
+                <div class="report-kpi-value" id="inventoryLowTotal" aria-live="polite">—</div>
+                <div class="report-kpi-details">Chỉ còn từ 1 đến 9 đơn vị trong kho</div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="report-kpi-card inventory-out">
+                <div class="report-kpi-header">
+                  <span class="report-kpi-title">Đã hết hàng</span>
+                  <div class="report-kpi-icon-box"><span class="material-symbols-outlined">production_quantity_limits</span></div>
+                </div>
+                <div class="report-kpi-value text-danger" id="inventoryOutTotal" aria-live="polite">—</div>
+                <div class="report-kpi-details">Tồn kho bằng 0, cần ưu tiên nhập thêm</div>
+              </div>
+            </div>
+          </div>
+
+          <section class="report-panel mb-0" aria-labelledby="inventoryListTitle">
+            <div class="report-panel-header flex-wrap gap-2">
+              <div>
+                <h2 class="report-panel-title" id="inventoryListTitle">
+                  <span class="material-symbols-outlined text-warning">inventory</span>
+                  Danh sách cảnh báo tồn kho
+                </h2>
+                <p class="small text-secondary mb-0 mt-1" id="inventoryResultCount" aria-live="polite">Đang tải dữ liệu tồn kho…</p>
+              </div>
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Ngưỡng cảnh báo: &lt;10 đơn vị</span>
+            </div>
+
+            <div class="inventory-report-toolbar">
+              <label class="inventory-report-search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" class="form-control" id="inventorySearch" placeholder="Tìm tên sản phẩm, SKU hoặc ngành hàng" aria-label="Tìm trong cảnh báo tồn kho">
+              </label>
+              <div class="inventory-report-tools">
+                <select class="form-select" id="inventoryStatusFilter" aria-label="Lọc mức cảnh báo tồn kho">
+                  <option value="all">Tất cả cảnh báo</option>
+                  <option value="out">Đã hết hàng</option>
+                  <option value="low">Sắp hết hàng</option>
+                </select>
+                <button type="button" class="btn btn-light border" id="refreshInventory">
+                  <span class="material-symbols-outlined fs-5" aria-hidden="true">refresh</span>Làm mới
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="report-table inventory-report-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Sản phẩm &amp; SKU</th>
+                    <th scope="col">Ngành hàng</th>
+                    <th scope="col">Tồn kho</th>
+                    <th scope="col">Cần bổ sung tối thiểu</th>
+                    <th scope="col">Cảnh báo</th>
+                    <th scope="col">Trạng thái bán</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryReportBody">
+                  <tr><td colspan="6" class="text-center text-secondary py-4">Đang tải dữ liệu tồn kho…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="small text-secondary mt-3 mb-0">Số lượng cần bổ sung được tính để đưa tồn kho lên tối thiểu 10 đơn vị. Dữ liệu phản ánh tồn kho hiện tại của gian hàng.</p>
+          </section>
         </div>
 
         <!-- =========================================================================
@@ -794,54 +885,49 @@
   <!-- Scripts -->
   <script src="../access/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
   <script src="../access/js/seller_layout.js"></script>
+  <script type="module" src="../access/js/seller_inventory.js"></script>
   <script>
-    // Hàm chuyển đổi chế độ xem Doanh Thu / Đơn Hàng trên cùng 1 trang
+    // Chuyển giữa các báo cáo doanh thu, đơn hàng và cảnh báo tồn kho.
     function switchReportView(mode) {
-      const viewRevenue = document.getElementById('viewRevenue');
-      const viewOrders = document.getElementById('viewOrders');
-      const btnViewRevenue = document.getElementById('btnViewRevenue');
-      const btnViewOrders = document.getElementById('btnViewOrders');
+      const views = {
+        doanh_thu: {
+          view: 'viewRevenue', button: 'btnViewRevenue', label: 'Doanh Thu Bán Hàng',
+          title: 'Báo Cáo Doanh Thu Bán Hàng',
+          subtitle: 'Phân tích chuyên sâu dòng tiền, chỉ số tài chính và biên lợi nhuận'
+        },
+        don_hang: {
+          view: 'viewOrders', button: 'btnViewOrders', label: 'Thống Kê Đơn Hàng',
+          title: 'Thống Kê Đơn Hàng & Vận Hành',
+          subtitle: 'Đo lường sản lượng đơn hàng, tốc độ giao vận, khung giờ vàng và chất lượng xử lý'
+        },
+        canh_bao_kho: {
+          view: 'viewInventory', button: 'btnViewInventory', label: 'Cảnh Báo Tồn Kho',
+          title: 'Cảnh Báo Tồn Kho',
+          subtitle: 'Theo dõi hàng sắp hết và hết hàng để chủ động bổ sung tồn kho cho gian hàng'
+        }
+      };
+      if (!Object.prototype.hasOwnProperty.call(views, mode)) mode = 'doanh_thu';
+      const currentView = views[mode];
       const reportBreadcrumb = document.getElementById('reportBreadcrumbCurrent');
-      const reportMainTitle = document.getElementById('reportMainTitle');
-      const reportSubTitle = document.getElementById('reportSubTitle');
+      Object.entries(views).forEach(([key, config]) => {
+        const active = key === mode;
+        document.getElementById(config.view).classList.toggle('active', active);
+        const button = document.getElementById(config.button);
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      if (reportBreadcrumb) reportBreadcrumb.textContent = currentView.label;
+      document.getElementById('reportMainTitle').textContent = currentView.title;
+      document.getElementById('reportSubTitle').textContent = currentView.subtitle;
+      document.title = currentView.title + ' - NovaMall Seller Hub';
 
-      if (mode === 'don_hang') {
-        viewRevenue.classList.remove('active');
-        viewOrders.classList.add('active');
-
-        btnViewRevenue.classList.remove('active');
-        btnViewOrders.classList.add('active');
-
-        if (reportBreadcrumb) reportBreadcrumb.textContent = 'Thống Kê Đơn Hàng';
-        if (reportMainTitle) reportMainTitle.textContent = 'Thống Kê Đơn Hàng & Vận Hành';
-        if (reportSubTitle) reportSubTitle.textContent = 'Đo lường sản lượng đơn hàng, tốc độ giao vận, khung giờ vàng và chất lượng xử lý';
-
-        // Cập nhật URL mà không reload trang
-        const newUrl = new URL(window.location);
-        newUrl.searchParams.set('status', 'don_hang');
-        window.history.replaceState({}, '', newUrl);
-
-        // Đồng bộ class active trong sidebar
-        syncSidebarActive('don_hang');
-      } else {
-        viewOrders.classList.remove('active');
-        viewRevenue.classList.add('active');
-
-        btnViewOrders.classList.remove('active');
-        btnViewRevenue.classList.add('active');
-
-        if (reportBreadcrumb) reportBreadcrumb.textContent = 'Doanh Thu Bán Hàng';
-        if (reportMainTitle) reportMainTitle.textContent = 'Báo Cáo Doanh Thu Bán Hàng';
-        if (reportSubTitle) reportSubTitle.textContent = 'Phân tích chuyên sâu dòng tiền, chỉ số tài chính và biên lợi nhuận';
-
-        // Cập nhật URL
-        const newUrl = new URL(window.location);
-        newUrl.searchParams.set('status', 'doanh_thu');
-        window.history.replaceState({}, '', newUrl);
-
-        // Đồng bộ class active trong sidebar
-        syncSidebarActive('doanh_thu');
-      }
+      // Tồn kho phản ánh dữ liệu hiện tại, không phụ thuộc kỳ báo cáo.
+      document.getElementById('reportTimeTabs').classList.toggle('d-none', mode === 'canh_bao_kho');
+      document.getElementById('reportDatePicker').classList.toggle('d-none', mode === 'canh_bao_kho');
+      const newUrl = new URL(window.location);
+      newUrl.searchParams.set('status', mode);
+      window.history.replaceState({}, '', newUrl);
+      syncSidebarActive(mode);
     }
 
     // Đồng bộ menu active trong sidebar khi chuyển tab
@@ -864,11 +950,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const statusParam = urlParams.get('status');
 
-      if (statusParam === 'don_hang') {
-        switchReportView('don_hang');
-      } else {
-        switchReportView('doanh_thu');
-      }
+      switchReportView(statusParam);
     });
 
     // Xử lý chuyển tab thời gian

@@ -366,7 +366,7 @@ function renderCatalog(containerId, productList) {
         return;
     container.innerHTML = productList.map(function (product) {
         return ` <div class="col-xl-3 col-md-3 col-6">
-        <div class="body__flashsale-product"
+        <div class="body__flashsale-product catalog-product-card" data-catalog-product-id="${escapeProductHtml(product.id)}"
              style="border: 1px solid #ddd;
                     background-color: #fff;
                     box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);">

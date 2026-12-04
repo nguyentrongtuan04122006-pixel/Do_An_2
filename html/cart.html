@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="../access/css/main.css">
     <link rel="stylesheet" href="../access/css/base.css">
     <link rel="stylesheet" href="../access/css/cart.css">
+    <link rel="stylesheet" href="../access/css/voucher.css">
     <link rel="stylesheet" href="../access/css/responsive.css">
     <link
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL,wght,GRAD,opsz@0..1,100..700,0..200,20..48"
@@ -41,8 +42,13 @@
                 <section class="cart-box px-3" id="cart_voucher_section">
                     <div class="d-flex flex-wrap align-items-center gap-3 py-3">
                         <span class="fw-medium text-brown">NovaMall Voucher</span>
-                        <span class="cart-plat-chip">Giảm 500.000đ (NOVAVIP500K) + Miễn phí vận chuyển</span>
-                        <a href="#" class="cart-link fw-semibold ms-auto">Chọn Hoặc Nhập Mã ›</a>
+                        <a href="voucher.html" class="cart-link fw-semibold ms-auto">Thu thập voucher ›</a>
+                    </div>
+                    <div class="cart-voucher-controls">
+                        <input id="cart_voucher_code" type="text" maxlength="20" placeholder="Nhập mã voucher" aria-label="Nhập mã voucher">
+                        <button id="cart_voucher_apply" type="button">Áp dụng</button>
+                        <span id="cart_voucher_applied" class="cart-voucher-applied" hidden></span>
+                        <span id="cart_voucher_message" class="cart-voucher-message" role="status" aria-live="polite">Nhập mã hoặc thu thập voucher trong kho ưu đãi.</span>
                     </div>
                 </section>
 
@@ -68,6 +74,7 @@
                                     <span class="cart-sum"></span>
                                 </div>
                                 <div class="text-muted cart-save"></div>
+                                <div class="cart-voucher-save"></div>
                             </div>
                             <button type="button" class="btn cart-buy">MUA HÀNG</button>
                         </div>
@@ -102,6 +109,10 @@
                                     <dt>Tạm tính</dt>
                                     <dd id="checkout_subtotal">0₫</dd>
                                 </div>
+                                <div id="checkout_discount_row" hidden>
+                                    <dt>Voucher <span id="checkout_voucher_code"></span></dt>
+                                    <dd id="checkout_discount">-0₫</dd>
+                                </div>
                                 <div class="checkout-grand-total">
                                     <dt>Tổng thanh toán</dt>
                                     <dd id="checkout_total">0₫</dd>
@@ -133,10 +144,16 @@
                                 <select id="checkout_payment" name="paymentMethod" class="form-select" required>
                                     <option value="cod">Thanh toán khi nhận hàng (COD)</option>
                                     <option value="bank">Chuyển khoản QR</option>
-                                    <option value="card">Thẻ ngân hàng</option>
-                                    <option value="novapay">Ví NovaPay</option>
+                                    <option value="card">Ngân hàng (quét QR)</option>
                                 </select>
                             </div>
+                            <section id="checkout_qr" class="checkout-qr" aria-labelledby="checkout_qr_title" hidden>
+                                <h4 id="checkout_qr_title">Quét mã QR</h4>
+                                <img src="../access/picture/checkout_qr_demo.svg" width="240" height="240"
+                                    alt="Mã QR minh họa, không dùng để chuyển tiền">
+                                <p>Số tiền: <strong id="checkout_qr_amount"></strong></p>
+                                <p class="checkout-qr-note">QR minh họa cho đồ án, không dùng để chuyển tiền.</p>
+                            </section>
                         </section>
                     </div>
                 </div>

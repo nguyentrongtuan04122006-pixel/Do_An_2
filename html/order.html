@@ -49,7 +49,7 @@
 <script src="../access/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
 <script src="../access/js/layout.js"></script>
 <script type="module">
-    import { renderOrderPage, cancelBuyerOrder } from "../access/js/seller_bill.js";
+    import { renderOrderPage, cancelBuyerOrder, confirmBuyerOrder } from "../access/js/order.js";
 
     function refreshOrders() {
         const status = document.querySelector('.order-tab-btn.active')?.dataset.status || 'all';
@@ -76,11 +76,17 @@
     });
 
     document.getElementById("order_items_wrapper").addEventListener("click", event => {
-        const button = event.target.closest("[data-cancel-order]");
+        const button = event.target.closest("[data-cancel-order], [data-receive-order]");
         if (!button || button.disabled) return;
-        if (!window.confirm("Bạn có chắc muốn hủy đơn " + button.dataset.cancelOrder + "?")) return;
+        const receiving = button.hasAttribute("data-receive-order");
+        const orderId = receiving ? button.dataset.receiveOrder : button.dataset.cancelOrder;
+        const message = receiving
+            ? "Bạn xác nhận đã nhận được hàng của đơn " + orderId + "?"
+            : "Bạn có chắc muốn hủy đơn " + orderId + "?";
+        if (!window.confirm(message)) return;
         try {
-            cancelBuyerOrder(button.dataset.cancelOrder, button.dataset.groupKey);
+            if (receiving) confirmBuyerOrder(orderId, button.dataset.groupKey);
+            else cancelBuyerOrder(orderId, button.dataset.groupKey);
         } catch (error) {
             window.alert(error.message);
         }

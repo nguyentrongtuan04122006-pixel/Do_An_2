@@ -9,6 +9,8 @@ let products = [];
 
 // Lấy phần tử HTML theo ID
 const $ = id => document.getElementById(id);
+const LOW_STOCK_THRESHOLD = 10;
+const lowStockOnly = new URLSearchParams(window.location.search).get("status") === "canh_bao_kho";
 
 
 // TẠO MÃ SKU
@@ -153,12 +155,22 @@ function getMyProducts() {
 }
 
 
+function isLowStock(product) {
+    return Number(product.stock) < LOW_STOCK_THRESHOLD;
+}
+
+
 // HIỂN THỊ DANH SÁCH SẢN PHẨM
 function renderProducts() {
     const myProducts = getMyProducts();
+    const lowStockProducts = myProducts.filter(isLowStock);
+    const visibleProducts = lowStockOnly ? lowStockProducts : myProducts;
 
-    $("productTableBody").innerHTML = myProducts.map(product => `
-        <tr>
+    $("inventoryWarningCount").textContent = lowStockProducts.length;
+    $("clearInventoryFilter").hidden = !lowStockOnly;
+
+    $("productTableBody").innerHTML = visibleProducts.map(product => `
+        <tr${isLowStock(product) ? ' class="table-warning-soft"' : ""}>
             <td>
                 <div class="nova-product-summary">
                     <img src="${product.image}" width="50" height="50" alt="">
@@ -173,7 +185,10 @@ function renderProducts() {
 
             <td>${Number(product.newPrice).toLocaleString("vi-VN")}đ</td>
 
-            <td>${product.stock}</td>
+            <td>
+                <span class="badge fs-6 ${Number(product.stock) === 0 ? "text-bg-danger" : isLowStock(product) ? "text-bg-warning" : "bg-light text-dark"}">${Number(product.stock).toLocaleString("vi-VN")}</span>
+                ${isLowStock(product) ? `<small class="d-block mt-1 ${Number(product.stock) === 0 ? "text-danger" : "text-warning-emphasis"}">${Number(product.stock) === 0 ? "Hết hàng" : "Sắp hết hàng"}</small>` : ""}
+            </td>
 
             <td>${product.status === "DA_AN" ? "Ngừng hoạt động" : "Đang hoạt động"}</td>
 
@@ -197,11 +212,11 @@ function renderProducts() {
         </tr>
     `).join("");
 
-    if (myProducts.length === 0) {
+    if (visibleProducts.length === 0) {
         $("productTableBody").innerHTML = `
             <tr>
                 <td colspan="6" class="text-center">
-                    Chưa có sản phẩm.
+                    ${lowStockOnly ? "Không có sản phẩm nào cần cảnh báo tồn kho." : "Chưa có sản phẩm."}
                 </td>
             </tr>
         `;
@@ -425,4 +440,8 @@ function init() {
     renderProducts();
 }
 
-init();
+if (lowStockOnly) {
+    window.location.replace("seller_report.html?status=canh_bao_kho");
+} else {
+    init();
+}

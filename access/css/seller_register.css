@@ -399,63 +399,6 @@ i {
     margin-left: 4px
 }
 
-/* Radio cards */
-.radio-card {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    padding: 14px 16px;
-    background: var(--field);
-    border: 1.5px solid transparent;
-    border-radius: 12px;
-    cursor: pointer
-}
-
-.radio-card.active {
-    border-color: var(--primary);
-    background: #fff
-}
-
-.radio-card input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none
-}
-
-.radio-dot {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 2px solid #A4ACC4;
-    flex: none;
-    margin-top: 2px;
-    position: relative
-}
-
-.radio-card.active .radio-dot {
-    border-color: var(--primary)
-}
-
-.radio-card.active .radio-dot::after {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    border-radius: 50%;
-    background: var(--primary)
-}
-
-.radio-card strong {
-    display: block;
-    font-size: 14px
-}
-
-.radio-card small {
-    display: block;
-    margin-top: 2px;
-    font-size: 11px;
-    color: var(--muted)
-}
-
 /* Carriers */
 .carrier {
     display: grid;
@@ -490,10 +433,6 @@ i {
     width: 8px;
     height: 8px;
     border-radius: 50%
-}
-
-.carrier.locked {
-    opacity: .85
 }
 
 /* Select */
