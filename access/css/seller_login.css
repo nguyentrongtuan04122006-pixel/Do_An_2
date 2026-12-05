@@ -368,11 +368,6 @@ body.seller-login-page {
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
 }
 
-.seller-input-box--error {
-  border-color: #EF4444 !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
-}
-
 .seller-icon-left {
   font-size: 20px !important;
   color: #94A3B8;

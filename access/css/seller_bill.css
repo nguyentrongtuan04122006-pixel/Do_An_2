@@ -53,10 +53,6 @@ body {
     --bs-btn-hover-border-color: #4768f0
 }
 
-.text-bg-primary {
-    background-color: #1f46d6 !important
-}
-
 .pagination {
     --bs-pagination-active-bg: var(--bs-primary);
     --bs-pagination-active-border-color: var(--bs-primary);
@@ -109,6 +105,18 @@ body {
 
 .orders-table tbody tr {
     cursor: pointer
+}
+
+.orders-table .order-product-copy {
+    min-width: 0;
+}
+
+.orders-table .order-product-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .orders-table td {
@@ -279,4 +287,28 @@ body {
     font-size: .8125rem;
     line-height: 1.4;
     white-space: nowrap;
+}
+
+/* Giữ đủ chỗ cho các cột trên điện thoại; bảng cuộn ngang thay vì ép chữ thành từng ký tự. */
+@media (max-width: 767.98px) {
+    .orders-table {
+        min-width: 680px;
+    }
+
+    .orders-table td:first-child {
+        min-width: 220px;
+    }
+
+    .orders-table td:nth-child(3) {
+        min-width: 140px;
+    }
+
+    .orders-table td:nth-child(5) {
+        min-width: 120px;
+        white-space: nowrap;
+    }
+
+    .orders-table .order-actions-cell {
+        min-width: 170px;
+    }
 }

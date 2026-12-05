@@ -53,16 +53,8 @@ body {
 }
 
 /* ---------- Header ---------- */
-.nova-tag {
-    font-size: .6875rem;
-    font-weight: 700;
-    color: var(--nova-primary);
-    letter-spacing: .5px;
-}
-
 /* ---------- Pill thông báo ---------- */
-.nova-pill-warn,
-.nova-pill-info {
+.nova-pill-warn {
     background: #fff;
     border: 1px solid var(--nova-line);
     color: var(--bs-body-color);
@@ -73,56 +65,6 @@ body {
 }
 
 /* ---------- Tab ---------- */
-.nav-pills .nav-link {
-    background: #fff;
-    border: 1px solid #c9cdd6;
-    border-radius: 6px;
-    font-weight: 600;
-}
-
-.nav-pills .nav-link:hover {
-    background: #f3f4f6;
-    border-color: #9ca3af;
-}
-
-.nav-pills .nav-link.active,
-.nav-pills .nav-link.active:hover {
-    background: var(--nova-primary);
-    border-color: var(--nova-primary);
-    color: #fff;
-}
-
-.nav-pills .nav-link.border-danger-subtle {
-    border-color: #f1b4b4 !important;
-}
-
-.nav-pills .nav-link.border-danger-subtle:hover {
-    background: #fef2f2 !important;
-    border-color: var(--nova-danger) !important;
-}
-
-.nova-main-tab {
-    color: var(--nova-muted);
-    font-weight: 600;
-    padding: .6rem 1.25rem;
-}
-
-.nova-main-tab.active {
-    background: #eff6ff !important;
-    color: var(--nova-primary-dark) !important;
-}
-
-.nova-count {
-    background: #eef0f4;
-    color: #374151;
-    font-weight: 600;
-}
-
-.nav-pills .nav-link.active .nova-count {
-    background: rgba(255, 255, 255, .25);
-    color: #fff;
-}
-
 /* ---------- Card ---------- */
 .seller-main .card {
     --bs-card-bg: #fff;
@@ -140,42 +82,6 @@ body {
 }
 
 /* ---------- Thanh công cụ trên/dưới bảng ---------- */
-.nova-bulk {
-    background: #fff;
-}
-
-.nova-bulk:first-child {
-    border-bottom: 1px solid #d9dce3;
-}
-
-.nova-bulk:last-child {
-    border-top: 1px solid #d9dce3;
-}
-
-.nova-bulk button {
-    background: #fff !important;
-    color: #374151 !important;
-    border: 1px solid #c9cdd6 !important;
-    border-radius: 6px;
-    padding: .25rem .75rem !important;
-    font-weight: 600;
-}
-
-.nova-bulk button:hover {
-    background: #f3f4f6 !important;
-    border-color: #9ca3af !important;
-}
-
-.nova-bulk button.text-danger {
-    color: var(--nova-danger) !important;
-    border-color: #f1b4b4 !important;
-}
-
-.nova-bulk button.text-danger:hover {
-    background: #fef2f2 !important;
-    border-color: var(--nova-danger) !important;
-}
-
 /* ---------- Bảng ---------- */
 .nova-table thead th {
     font-size: .6875rem;
@@ -215,36 +121,11 @@ body {
 }
 
 /* ---------- Ảnh sản phẩm (placeholder) ---------- */
-.nova-thumb {
-    position: relative;
-    flex: none;
-    width: 44px;
-    height: 56px;
-    border-radius: 4px;
-    background: #d6d3cd;
-}
-
 .nova-name {
     max-width: 260px;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-.nova-sku {
-    font-family: Consolas, monospace;
-    font-size: .6875rem;
-    color: #4b5563;
-    background: #f1f2f5;
-    padding: 2px 6px;
-    border-radius: 4px;
-}
-
-.nova-size {
-    background: #f1f2f5;
-    color: #374151;
-    font-size: .625rem;
-    font-weight: 600;
 }
 
 /* Cảnh báo tồn kho */
@@ -318,32 +199,6 @@ body {
     border-color: #16a34a;
 }
 
-.nova-table .btn-link {
-    display: inline-grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    padding: 0 !important;
-    margin-left: 2px;
-    background: #fff;
-    border: 1px solid #d9dce3;
-    border-radius: 6px;
-    color: var(--nova-muted) !important;
-    text-decoration: none;
-}
-
-.nova-table .btn-link:hover {
-    background: #f3f4f6;
-    border-color: #9ca3af;
-    color: var(--bs-body-color) !important;
-}
-
-.nova-table .btn-link:has(.bi-trash):hover {
-    background: #fef2f2;
-    border-color: var(--nova-danger);
-    color: var(--nova-danger) !important;
-}
-
 /* ---------- Phân loại sản phẩm ---------- */
 .product-variants {
     background: #f8fafc;
@@ -363,53 +218,77 @@ body {
     border-radius: 7px;
 }
 
-.variant-remove {
-    width: 34px;
-    height: 31px;
-    padding: 0;
+.variant-stock-list {
+    display: grid;
+    gap: .5rem;
 }
 
-.variant-remove:hover {
-    color: #fff;
-    background: var(--nova-danger);
-    border-color: var(--nova-danger);
+.variant-stock-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .625rem;
+    background: #fff;
+    border: 1px solid var(--nova-line);
+    border-radius: 7px;
+}
+
+.variant-stock-label {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.variant-stock-input {
+    flex: 0 0 112px;
+    width: 112px;
+}
+
+#productStock[readonly] {
+    background-color: #f1f5f9;
+    color: var(--nova-muted);
+}
+
+.product-spec-list {
+    display: grid;
+    gap: .75rem;
+}
+
+.product-spec-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    gap: .625rem;
+    align-items: end;
+}
+
+.product-spec-field {
+    min-width: 0;
+}
+
+.product-spec-row .form-control {
+    min-width: 0;
+}
+
+.product-spec-row > .btn {
+    min-height: 38px;
+}
+
+@media (max-width: 575.98px) {
+    .product-spec-row {
+        grid-template-columns: minmax(0, 1fr);
+        padding: .75rem;
+        border: 1px solid var(--nova-line);
+        border-radius: 6px;
+    }
+
+    .product-spec-row > .btn {
+        justify-self: end;
+    }
 }
 
 /* ---------- Phân trang ---------- */
-.nova-pagination {
-    --bs-pagination-color: #374151;
-    --bs-pagination-active-bg: var(--nova-primary);
-    --bs-pagination-active-border-color: var(--nova-primary);
-}
-
-.nova-pagination .page-link {
-    border: 0;
-    border-radius: 4px;
-    margin: 0 2px;
-    background: transparent;
-    font-weight: 500;
-}
-
-.nova-pagination .active .page-link {
-    background: var(--nova-primary);
-    color: #fff;
-}
-
 /* ---------- Thẻ chính sách ---------- */
-.nova-icon {
-    flex: none;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: 6px;
-    background: #f1f2f5;
-}
-
-.nova-icon.orange {
-    background: #f1f2f5;
-    color: #c2410c;
-}
 /* Cột Phân loại / Biến thể và Giá: giữ độ rộng tối thiểu */
 .nova-table th:nth-child(3),
 .nova-table td:nth-child(3) {
@@ -459,13 +338,6 @@ body {
 }
 
 /* Ảnh và biểu mẫu quản lý sản phẩm */
-.nova-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-}
-
 #productSort {
     min-width: 150px;
 }

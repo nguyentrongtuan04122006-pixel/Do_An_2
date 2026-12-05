@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../access/css/seller_home.css">
   <link rel="stylesheet" href="../access/css/seller_responsive.css">
   <link rel="stylesheet" href="../access/css/voucher.css">
+  <link rel="stylesheet" href="../access/css/seller_ui.css">
 </head>
 <body class="seller-body">
   <div id="sellerHeader"></div>
@@ -20,33 +21,50 @@
           <div>
             <a class="voucher-back-link" href="seller_marketing.html">← Kênh Marketing</a>
             <h1>Quản lý voucher shop</h1>
-            <p>Tạo mã ưu đãi để khách hàng thu thập và áp dụng khi thanh toán.</p>
+            <p>Tạo, chỉnh sửa, hủy và tra cứu mã ưu đãi của gian hàng.</p>
           </div>
           <button class="voucher-primary-btn" id="open-voucher-form" type="button">
             <span class="material-symbols-outlined">add</span> Tạo voucher
           </button>
         </div>
 
+        <div id="voucher-manager-notice" class="voucher-manager-notice" role="status" hidden></div>
         <div class="voucher-manager-stats" id="voucher-manager-stats"></div>
-        <div class="voucher-manager-toolbar">
-          <label class="voucher-search"><span class="material-symbols-outlined">search</span><input id="voucher-search" type="search" placeholder="Tìm theo mã hoặc tên voucher"></label>
-          <select id="voucher-status-filter" class="form-select" aria-label="Lọc trạng thái">
-            <option value="all">Tất cả trạng thái</option>
-            <option value="available">Đang hoạt động</option>
-            <option value="upcoming">Sắp diễn ra</option>
-            <option value="expired">Đã hết hạn</option>
-            <option value="inactive">Đã tạm dừng</option>
-          </select>
+        <form class="voucher-manager-toolbar" id="voucher-search-form" role="search" aria-label="Tra cứu voucher">
+          <div class="voucher-lookup-field">
+            <label for="voucher-search">Tra cứu voucher</label>
+            <div class="voucher-search"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="voucher-search" name="search" type="search" placeholder="Nhập mã hoặc tên voucher" aria-describedby="voucher-search-help" aria-controls="seller-voucher-list" autocomplete="off"></div>
+          </div>
+          <div class="voucher-lookup-field voucher-filter-field">
+            <label for="voucher-status-filter">Trạng thái</label>
+            <select id="voucher-status-filter" class="form-select">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="available">Đang hoạt động</option>
+              <option value="upcoming">Sắp diễn ra</option>
+              <option value="expired">Đã hết hạn</option>
+              <option value="sold-out">Đã phát hết</option>
+              <option value="inactive">Đã tạm dừng</option>
+              <option value="cancelled">Đã hủy</option>
+            </select>
+          </div>
+          <div class="voucher-lookup-actions">
+            <button type="submit" class="voucher-primary-btn">Tra cứu</button>
+            <button type="reset" class="voucher-secondary-btn" id="clear-voucher-search" disabled>Xóa bộ lọc</button>
+          </div>
+        </form>
+        <div class="voucher-manager-results">
+          <span id="voucher-search-help">Tìm theo mã, tên hoặc mô tả, có dấu hoặc không dấu.</span>
+          <span id="voucher-result-count" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
-        <div id="seller-voucher-list" class="seller-voucher-list" aria-live="polite"></div>
+        <div id="seller-voucher-list" class="seller-voucher-list"></div>
       </div>
     </main>
   </div>
 
   <div class="voucher-modal-backdrop" id="voucher-modal" hidden>
-    <section class="voucher-modal" role="dialog" aria-modal="true" aria-labelledby="voucher-form-title">
+    <section class="voucher-modal" role="dialog" aria-modal="true" aria-labelledby="voucher-form-title" aria-describedby="voucher-form-description">
       <div class="voucher-modal-heading">
-        <div><h2 id="voucher-form-title">Tạo voucher mới</h2><p>Voucher sẽ xuất hiện trong kho để khách hàng thu thập.</p></div>
+        <div><h2 id="voucher-form-title">Tạo voucher mới</h2><p id="voucher-form-description">Voucher sẽ xuất hiện trong kho để khách hàng thu thập.</p></div>
         <button type="button" class="voucher-close-btn" id="close-voucher-form" aria-label="Đóng">×</button>
       </div>
       <form id="seller-voucher-form">
@@ -56,14 +74,14 @@
           <label>Mã voucher<input name="code" required maxlength="20" pattern="[A-Za-z0-9_-]{4,20}" placeholder="Ví dụ: SHOPSALE20"></label>
           <label>Hình thức giảm<select name="discountType"><option value="fixed">Số tiền cố định</option><option value="percent">Phần trăm</option></select></label>
           <label>Mức giảm<input name="discountValue" type="number" required min="1" step="1" value="20000"></label>
-          <label>Đơn tối thiểu (₫)<input name="minOrder" type="number" min="0" step="1000" value="100000"></label>
-          <label>Giảm tối đa (₫)<input name="maxDiscount" type="number" min="0" step="1000" value="50000"><small>Chỉ áp dụng với voucher phần trăm.</small></label>
-          <label>Số lượt phát hành<input name="quantity" type="number" required min="1" step="1" value="100"></label>
+          <label>Đơn tối thiểu (₫)<input name="minOrder" type="number" min="0" step="1" value="100000"></label>
+          <label>Giảm tối đa (₫)<input name="maxDiscount" type="number" min="0" step="1" value="50000"><small>Chỉ áp dụng với voucher phần trăm. Nhập 0 để không giới hạn.</small></label>
+          <label>Số lượt phát hành<input name="quantity" type="number" required min="1" step="1" value="100" aria-describedby="voucher-quantity-help"><small id="voucher-quantity-help" hidden></small></label>
           <label>Ngày bắt đầu<input name="startDate" type="date" required></label>
           <label>Ngày kết thúc<input name="endDate" type="date" required></label>
           <label class="voucher-form-wide">Mô tả<textarea name="description" rows="2" maxlength="160" placeholder="Điều kiện hoặc thông tin thêm"></textarea></label>
         </div>
-        <div class="voucher-modal-actions"><button type="button" class="voucher-secondary-btn" id="cancel-voucher-form">Hủy</button><button type="submit" class="voucher-primary-btn">Lưu voucher</button></div>
+        <div class="voucher-modal-actions"><button type="button" class="voucher-secondary-btn" id="cancel-voucher-form">Đóng</button><button type="submit" class="voucher-primary-btn" id="save-voucher-form">Lưu voucher</button></div>
       </form>
     </section>
   </div>

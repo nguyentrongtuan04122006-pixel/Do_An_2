@@ -125,8 +125,7 @@
     color: #047857;
 }
 
-.order-status-cancelled,
-.order-status-unknown {
+.order-status-cancelled {
     background: #f1f5f9;
     border-color: #e2e8f0;
     color: var(--order-muted);

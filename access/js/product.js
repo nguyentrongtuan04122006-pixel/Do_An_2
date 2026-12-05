@@ -1,6 +1,9 @@
+import { normalizeProductInventory } from "./inventory.js";
+
 const defaultProductList = [
     {
         id: 1,
+        sku: "SKU1",
         shopId: 1795656372087,
         sellerId: 1795656372086,
         shopName: "Local Store",
@@ -47,6 +50,7 @@ const defaultProductList = [
     },
     {
         id: 2,
+        sku: "SKU2",
         shopId: 1795656372087,
         sellerId: 1795656372086,
         shopName: "Local Store",
@@ -96,6 +100,7 @@ const defaultProductList = [
     },
     {
         id: 3,
+        sku: "SKU3",
         shopId: 1795656372087,
         sellerId: 1795656372086,
         shopName: "Local Store",
@@ -181,6 +186,28 @@ function migrateProductCategories(products) {
     return normalized;
 }
 
+export function getProductSku(product) {
+    const sku = typeof product.sku === "string" ? product.sku.trim() : "";
+    if (sku && !/^(undefined|null)$/i.test(sku)) return sku;
+    return product.id != null && String(product.id).trim() !== "" ? "SKU" + product.id : "";
+}
+
+function normalizeProduct(product) {
+    return normalizeProductInventory({ ...product, sku: getProductSku(product) });
+}
+
+function migrateProductData(products) {
+    const normalized = products.map(normalizeProduct);
+    if (JSON.stringify(normalized) !== JSON.stringify(products)) {
+        try {
+            localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(normalized));
+        } catch {
+            // Vẫn đọc được dữ liệu; lần ghi sau sẽ báo nếu bộ nhớ bị chặn.
+        }
+    }
+    return normalized;
+}
+
 // Dùng chung dữ liệu giữa kênh người bán và các trang mua sắm.
 function isValidProductAsset(value, folder) {
     if (typeof value !== "string" || !value.trim() || /[\u0000-\u001f\u007f]/.test(value)) return false;
@@ -242,20 +269,21 @@ export function getProductList() {
     } catch {
         throw new Error("Không thể đọc bộ nhớ sản phẩm. Vui lòng cho phép trình duyệt lưu dữ liệu.");
     }
-    if (raw === null) return JSON.parse(JSON.stringify(defaultProductList));
+    if (raw === null) return JSON.parse(JSON.stringify(defaultProductList)).map(normalizeProduct);
     let products;
     try {
         products = JSON.parse(raw);
     } catch {
         throw new Error("Dữ liệu sản phẩm đã lưu bị lỗi định dạng JSON. Chưa có dữ liệu nào bị ghi đè.");
     }
-    return migrateProductCategories(validateProductList(products));
+    return migrateProductData(migrateProductCategories(validateProductList(products)));
 }
 
 export function saveProductList(products) {
     validateProductList(products);
+    const normalized = products.map(normalizeProduct);
     try {
-        localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(products));
+        localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(normalized));
     } catch {
         throw new Error("Không thể lưu sản phẩm. Bộ nhớ trình duyệt có thể đã đầy hoặc bị chặn.");
     }
@@ -267,7 +295,7 @@ export const productList = (() => {
         return getProductList();
     } catch (error) {
         console.warn(error.message);
-        return JSON.parse(JSON.stringify(defaultProductList));
+        return JSON.parse(JSON.stringify(defaultProductList)).map(normalizeProduct);
     }
 })().filter(product => product.status === "DANG_BAN" && product.stock > 0);
 

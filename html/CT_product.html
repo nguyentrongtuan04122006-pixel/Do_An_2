@@ -63,15 +63,16 @@
                                     <div class="option_list" data-group="type"></div>
                                 </div>
                                 <!-- Số lượng -->
+                                <p class="product_selection_notice" id="product_selection_notice" role="status" hidden></p>
                                 <div class="option_row">
                                     <div class="option_label">Số Lượng</div>
                                     <div class="qty_wrap">
                                         <div class="qty">
                                             <button type="button" id="qty_minus">−</button>
-                                            <input type="text" id="qty_input" value="1">
+                                            <input type="number" id="qty_input" value="1" min="1" step="1" inputmode="numeric" aria-label="Số lượng sản phẩm">
                                             <button type="button" id="qty_plus">+</button>
                                         </div>
-                                        <span class="stock">CÒN HÀNG</span>
+                                        <span class="stock" id="product_stock_status" role="status" aria-live="polite"></span>
                                     </div>
                                 </div>
 

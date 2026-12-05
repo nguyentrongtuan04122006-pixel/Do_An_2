@@ -130,6 +130,15 @@
     margin-top: 16px;
 }
 
+.product_selection_notice {
+    padding: 10px 12px;
+    color: #1e40af;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    font-size: 1.4rem;
+}
+
 .option_row {
     display: flex;
     align-items: flex-start;
@@ -201,6 +210,7 @@
 
 .qty_wrap {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 20px;
     padding-top: 0;
@@ -230,12 +240,30 @@
     border-left: 1px solid #e5e5e5;
     border-right: 1px solid #e5e5e5;
     outline: none;
+    appearance: textfield;
+}
+
+.qty input::-webkit-inner-spin-button,
+.qty input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.qty button:disabled,
+.qty input:disabled {
+    background: #f5f5f5;
+    color: #aaa;
+    cursor: not-allowed;
 }
 
 .stock {
     font-size: 1.6rem;
     text-transform: uppercase;
     color: #555;
+}
+
+.stock--empty {
+    color: #b91c1c;
 }
 
 /* hai nút */
@@ -288,12 +316,16 @@
     background: #d73211;
 }
 
-.buy_title {
-    font-size: 14px;
+.buy_actions button:disabled,
+.buy_actions button:disabled:hover {
+    background: #e5e7eb;
+    border-color: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
 }
 
-.buy_price {
-    font-size: 18px;
+.buy_title {
+    font-size: 14px;
 }
 
 /* ==========================================================================
@@ -480,6 +512,7 @@
 .spec_row {
     display: flex;
     align-items: baseline;
+    gap: 12px;
     font-size: 1.35rem;
     padding: 8px 12px;
 }
@@ -492,6 +525,7 @@
 .spec_label {
     width: 200px;
     flex-shrink: 0;
+    overflow-wrap: anywhere;
     color: #64748b;
     font-weight: 500;
 }
@@ -511,6 +545,9 @@
     color: #1e293b;
     font-weight: 600;
     flex-grow: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* Nội dung bài viết mô tả */
@@ -519,6 +556,12 @@
     line-height: 1.8;
     color: #334155;
     padding: 0 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.product_desc_content--empty {
+    color: #64748b;
 }
 
 .product_desc_content h3 {

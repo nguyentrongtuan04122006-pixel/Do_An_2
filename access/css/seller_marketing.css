@@ -2,31 +2,6 @@
    CSS DÀNH RIÊNG CHO TRANG KÊNH MARKETING (SELLER MARKETING)
    ========================================================================== */
 
-/* Header & Breadcrumb */
-.marketing-breadcrumb {
-  font-size: 13px;
-  color: #64748b;
-  margin-bottom: 6px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.marketing-breadcrumb a {
-  color: #64748b;
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.marketing-breadcrumb a:hover {
-  color: #2563eb;
-}
-
-.marketing-breadcrumb .separator {
-  color: #94a3b8;
-  font-size: 12px;
-}
-
 .marketing-header-title {
   font-size: 22px;
   font-weight: 700;

@@ -129,8 +129,8 @@ function productItemsHtml(items, showPrice) {
         html += `
             <div class="d-flex align-items-center gap-2 mb-2">
                 ${imageHtml}
-                <div>
-                    <div class="fw-semibold">${escapeHtml(item.name)}</div>
+                <div class="order-product-copy">
+                    <div class="fw-semibold order-product-name">${escapeHtml(item.name)}</div>
                     <div class="small text-secondary">${escapeHtml(item.variant)} · ${priceText}${Number(item.quantity)}</div>
                 </div>
             </div>`;
@@ -163,7 +163,7 @@ function actionButton(orderIndex, actionName, label) {
         label = orderActions[actionName].label;
     }
     return `
-        <button type="button" class="btn btn-sm ${buttonColor}"
+        <button type="button" class="seller-button btn btn-sm ${buttonColor}"
             data-order-action="${actionName}" data-order-index="${orderIndex}">${label}</button>`;
 }
 
@@ -431,7 +431,9 @@ function loadSellerOrders() {
 
 // Kiểm tra thao tác được phép, hỏi xác nhận nếu cần rồi cập nhật trạng thái đơn.
 // Sau khi lưu, tải lại danh sách và thông báo kết quả cho người bán.
-function performAction(orderIndex, actionName) {
+let updatingOrder = false;
+async function performAction(orderIndex, actionName) {
+    if (updatingOrder) return;
     const order = sellerOrders[orderIndex];
     if (!order) {
         return;
@@ -446,12 +448,18 @@ function performAction(orderIndex, actionName) {
             return;
         }
     }
+    updatingOrder = true;
+    const actionButtons = document.querySelectorAll("[data-order-action]");
+    actionButtons.forEach(button => { button.disabled = true; });
     try {
-        updateSellerOrder(order, action.to, action.event);
+        await updateSellerOrder(order, action.to, action.event);
         loadSellerOrders();
         notify(action.event + " · " + order.orderId);
     } catch (error) {
         notify(error.message);
+    } finally {
+        updatingOrder = false;
+        actionButtons.forEach(button => { button.disabled = false; });
     }
 }
 

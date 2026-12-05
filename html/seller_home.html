@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="../access/css/base.css">
   <link rel="stylesheet" href="../access/css/seller_home.css">
   <link rel="stylesheet" href="../access/css/seller_responsive.css">
+  <link rel="stylesheet" href="../access/css/seller_ui.css">
 </head>
 
 <body class="seller-body">
@@ -31,6 +32,8 @@
     <div id="sellerSidebar"></div>
     <!-- ================= MAIN CONTENT ================= -->
     <main class="seller-main">
+
+      <div id="sellerDashboardNotice" class="alert alert-warning" role="alert" hidden></div>
 
       <!-- ================= DANH SÁCH CẦN LÀM ================= -->
       <section class="seller-card">
@@ -53,7 +56,7 @@
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--blue">12</div>
+              <div class="seller-todo__number seller-todo__number--blue" id="todoPending">—</div>
               <div class="seller-todo__label">Chờ Xác Nhận</div>
               <div class="seller-todo__sublabel seller-todo__sublabel--alert">Xử lý ngay</div>
             </div>
@@ -61,15 +64,15 @@
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--blue">38</div>
+              <div class="seller-todo__number seller-todo__number--blue" id="todoPickup">—</div>
               <div class="seller-todo__label">Chờ Lấy Hàng</div>
-              <div class="seller-todo__sublabel seller-todo__sublabel--warn">5 đơn sắp trễ</div>
+              <div class="seller-todo__sublabel seller-todo__sublabel--warn">Chờ bàn giao vận chuyển</div>
             </div>
           </div>
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--red">3</div>
+              <div class="seller-todo__number seller-todo__number--red" id="todoCancel">—</div>
               <div class="seller-todo__label">Đơn Hủy Chờ Duyệt</div>
               <div class="seller-todo__sublabel seller-todo__sublabel--alert">Khách yêu cầu</div>
             </div>
@@ -77,7 +80,7 @@
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--red">2</div>
+              <div class="seller-todo__number seller-todo__number--red" id="todoReturns">—</div>
               <div class="seller-todo__label">Trả Hàng / Khiếu Nại</div>
               <div class="seller-todo__sublabel seller-todo__sublabel--alert">Cần phản hồi</div>
             </div>
@@ -85,7 +88,7 @@
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--orange">5</div>
+              <div class="seller-todo__number seller-todo__number--orange" id="todoOutOfStock">—</div>
               <div class="seller-todo__label">Hết Hàng Trong Kho</div>
               <div class="seller-todo__sublabel seller-todo__sublabel--warn">Cần nhập thêm</div>
             </div>
@@ -93,17 +96,17 @@
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--gray">0</div>
-              <div class="seller-todo__label">Vi Phạm / Tạm Khóa</div>
-              <div class="seller-todo__sublabel">Bình thường</div>
+              <div class="seller-todo__number seller-todo__number--gray" id="todoLocked">—</div>
+              <div class="seller-todo__label">Sản phẩm tạm khóa</div>
+              <div class="seller-todo__sublabel">Cần kiểm tra</div>
             </div>
           </div>
 
           <div class="col-6 col-md-3 col-xl">
             <div class="seller-todo__item">
-              <div class="seller-todo__number seller-todo__number--blue">4</div>
+              <div class="seller-todo__number seller-todo__number--blue" id="todoPromotions">—</div>
               <div class="seller-todo__label">Khuyến Mãi Chờ ĐK</div>
-              <div class="seller-todo__sublabel">Sự kiện sàn</div>
+              <div class="seller-todo__sublabel">Chưa có dữ liệu đăng ký</div>
             </div>
           </div>
 
@@ -120,13 +123,13 @@
               <span class="material-symbols-outlined seller-card__info-icon">info</span>
             </div>
 
-            <div class="seller-card__subtitle">
-              Tổng quan hiệu quả kinh doanh so với cùng kỳ trước đó
+            <div class="seller-card__subtitle" id="dashboardPeriodNote">
+              Số liệu theo ngày đặt đơn, so với cùng kỳ trước đó
             </div>
           </div>
 
           <div class="seller-filter-tabs">
-            <button type="button" class="seller-filter-tab active" data-period="today">Hôm nay (Tính đến 15:30)</button>
+            <button type="button" class="seller-filter-tab active" data-period="today" id="dashboardTodayTab">Hôm nay</button>
             <button type="button" class="seller-filter-tab" data-period="yesterday">Hôm qua</button>
             <button type="button" class="seller-filter-tab" data-period="days7">7 ngày qua</button>
             <button type="button" class="seller-filter-tab" data-period="days30">30 ngày qua</button>
@@ -139,13 +142,12 @@
           <div class="col-6 col-lg-3">
             <div class="seller-kpi__card h-100">
               <div class="seller-kpi__top">
-                <span class="seller-kpi__title">Doanh số (Đã thanh toán)</span>
+                <span class="seller-kpi__title" title="Chỉ tính phần đơn của shop đã giao, sau giảm giá; phân kỳ theo ngày đặt đơn.">Doanh số đơn đã giao</span>
                 <span class="material-symbols-outlined seller-kpi__icon">payments</span>
               </div>
-              <div class="seller-kpi__value" id="kpiRevenue">148.650.000₫</div>
-              <div class="seller-kpi__trend">
-                <span class="material-symbols-outlined" style="font-size:15px;">trending_up</span>
-                <span id="kpiRevenueTrend">↗ +18.4% so với hôm qua</span>
+              <div class="seller-kpi__value" id="kpiRevenue">—</div>
+              <div class="seller-kpi__trend" id="kpiRevenueTrendWrap">
+                <span id="kpiRevenueTrend">Đang tải dữ liệu…</span>
               </div>
             </div>
           </div>
@@ -156,10 +158,9 @@
                 <span class="seller-kpi__title">Số lượng đơn hàng</span>
                 <span class="material-symbols-outlined seller-kpi__icon">shopping_cart</span>
               </div>
-              <div class="seller-kpi__value" id="kpiOrders">186 đơn</div>
-              <div class="seller-kpi__trend">
-                <span class="material-symbols-outlined" style="font-size:15px;">trending_up</span>
-                <span id="kpiOrdersTrend">↗ +12.5% so với hôm qua</span>
+              <div class="seller-kpi__value" id="kpiOrders">—</div>
+              <div class="seller-kpi__trend" id="kpiOrdersTrendWrap">
+                <span id="kpiOrdersTrend">Đang tải dữ liệu…</span>
               </div>
             </div>
           </div>
@@ -167,13 +168,12 @@
           <div class="col-6 col-lg-3">
             <div class="seller-kpi__card h-100">
               <div class="seller-kpi__top">
-                <span class="seller-kpi__title">Tỷ lệ chuyển đổi Shop</span>
+                <span class="seller-kpi__title" title="Chưa có dữ liệu đo lượt truy cập để tính tỷ lệ chuyển đổi thực tế.">Tỷ lệ chuyển đổi Shop</span>
                 <span class="material-symbols-outlined seller-kpi__icon">alt_route</span>
               </div>
-              <div class="seller-kpi__value" id="kpiConversion">4.32%</div>
-              <div class="seller-kpi__trend">
-                <span class="material-symbols-outlined" style="font-size:15px;">trending_up</span>
-                <span id="kpiConversionTrend">↗ +0.6% so với hôm qua</span>
+              <div class="seller-kpi__value" id="kpiConversion">—</div>
+              <div class="seller-kpi__trend" id="kpiConversionTrendWrap">
+                <span id="kpiConversionTrend">Đang tải dữ liệu…</span>
               </div>
             </div>
           </div>
@@ -181,13 +181,12 @@
           <div class="col-6 col-lg-3">
             <div class="seller-kpi__card h-100">
               <div class="seller-kpi__top">
-                <span class="seller-kpi__title">Lượt truy cập Shop</span>
+                <span class="seller-kpi__title" title="Chưa có dữ liệu theo dõi lượt truy cập của shop.">Lượt truy cập Shop</span>
                 <span class="material-symbols-outlined seller-kpi__icon">visibility</span>
               </div>
-              <div class="seller-kpi__value" id="kpiTraffic">8.420 lượt</div>
-              <div class="seller-kpi__trend">
-                <span class="material-symbols-outlined" style="font-size:15px;">trending_up</span>
-                <span id="kpiTrafficTrend">↗ +25.1% so với hôm qua</span>
+              <div class="seller-kpi__value" id="kpiTraffic">—</div>
+              <div class="seller-kpi__trend" id="kpiTrafficTrendWrap">
+                <span id="kpiTrafficTrend">Đang tải dữ liệu…</span>
               </div>
             </div>
           </div>
@@ -201,64 +200,24 @@
             <div class="seller-chart__legends">
               <div class="seller-chart__legend-item">
                 <span class="seller-chart__dot seller-chart__dot--primary"></span>
-                <span>Doanh thu hôm nay (Triệu VNĐ)</span>
+                <span id="revenueChartCurrentLabel">Doanh số kỳ hiện tại</span>
               </div>
 
               <div class="seller-chart__legend-item">
                 <span class="seller-chart__dot seller-chart__dot--secondary"></span>
-                <span>Doanh thu hôm qua</span>
+                <span id="revenueChartPreviousLabel">Doanh số kỳ trước</span>
               </div>
             </div>
 
             <div class="seller-chart__unit">
-              Đơn vị: VNĐ & Lượt xem
+              Đơn vị: VNĐ
             </div>
           </div>
 
           <div class="seller-chart-wrapper">
-            <svg class="seller-chart-svg" viewBox="0 0 950 220" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="areaGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#1D4ED8" stop-opacity="0.18" />
-                  <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-
-              <line x1="30" y1="30" x2="920" y2="30" class="seller-chart__grid-line" />
-              <line x1="30" y1="80" x2="920" y2="80" class="seller-chart__grid-line" />
-              <line x1="30" y1="130" x2="920" y2="130" class="seller-chart__grid-line" />
-              <line x1="30" y1="180" x2="920" y2="180" class="seller-chart__grid-line" />
-
-              <path d="M 40 190 Q 200 185 360 160 T 600 125 T 780 75 L 780 180 L 40 180 Z" fill="url(#areaGradient)" />
-
-              <path d="M 780 75 Q 840 65 910 60" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="4,4" />
-
-              <path d="M 40 195 Q 200 190 360 175 T 600 155 T 780 130 T 910 120" fill="none" stroke="#93C5FD"
-                stroke-width="2" stroke-dasharray="3,3" />
-
-              <path d="M 40 190 Q 200 185 360 160 T 600 125 T 780 75" fill="none" stroke="#1D4ED8" stroke-width="3"
-                stroke-linecap="round" />
-
-              <circle cx="40" cy="190" r="4" fill="#1D4ED8" />
-              <circle cx="160" cy="182" r="4" fill="#1D4ED8" />
-              <circle cx="280" cy="172" r="4" fill="#1D4ED8" />
-              <circle cx="400" cy="155" r="4" fill="#1D4ED8" />
-              <circle cx="520" cy="138" r="4" fill="#1D4ED8" />
-              <circle cx="650" cy="125" r="4" fill="#1D4ED8" />
-              <circle cx="780" cy="75" r="7" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3.5" />
-
-              <text x="40" y="210" text-anchor="middle" class="seller-chart__axis-text">00:00</text>
-              <text x="160" y="210" text-anchor="middle" class="seller-chart__axis-text">03:00</text>
-              <text x="280" y="210" text-anchor="middle" class="seller-chart__axis-text">06:00</text>
-              <text x="400" y="210" text-anchor="middle" class="seller-chart__axis-text">09:00</text>
-              <text x="520" y="210" text-anchor="middle" class="seller-chart__axis-text">12:00</text>
-              <text x="650" y="210" text-anchor="middle" class="seller-chart__axis-text">14:00</text>
-              <text x="780" y="210" text-anchor="middle"
-                class="seller-chart__axis-text seller-chart__axis-text--active">15:30 (Hiện tại)</text>
-              <text x="850" y="210" text-anchor="middle" class="seller-chart__axis-text">18:00</text>
-              <text x="910" y="210" text-anchor="middle" class="seller-chart__axis-text">24:00</text>
-            </svg>
+            <svg id="sellerRevenueChart" class="seller-chart-svg" viewBox="0 0 950 220" preserveAspectRatio="none" role="img" aria-label="Doanh số đơn đã giao theo thời gian"></svg>
           </div>
+          <p id="sellerChartEmpty" class="small text-secondary mt-2 mb-0" hidden></p>
 
         </div>
       </section>
@@ -337,7 +296,7 @@
 
   <!-- JS -->
   <script src="../access/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../access/js/seller_home.js"></script>
+  <script type="module" src="../access/js/seller_home.js"></script>
   <script src="../access/js/seller_layout.js"></script>
 </body>
 

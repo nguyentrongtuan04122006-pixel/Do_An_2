@@ -29,14 +29,6 @@
     color: var(--c-brown) !important;
 }
 
-.body .container-sm .bg-brown {
-    background: var(--c-brown) !important;
-}
-
-.body .container-sm .bg-dark-2 {
-    background: #1e293b !important;
-}
-
 .body .container-sm .form-check-input {
     width: 2rem;
     height: 2rem;
@@ -235,8 +227,7 @@
     color: #0f172a;
 }
 
-.body .container-sm .cart-badge-mall,
-.body .container-sm .cart-badge-fav {
+.body .container-sm .cart-badge-mall {
     color: #fff;
     font-size: 1.2rem;
     font-weight: 700;
@@ -248,28 +239,7 @@
     background: #ee4d2d;
 }
 
-.body .container-sm .cart-badge-fav {
-    background: #2563eb;
-}
-
 /* Voucher */
-.body .container-sm .cart-voucher {
-    border-top: 0.1rem dashed var(--c-line);
-    font-size: 1.4rem;
-}
-
-.body .container-sm .cart-chip,
-.body .container-sm .cart-plat-chip {
-    display: inline-block;
-    background: #fff1f0 !important;
-    color: #ee4d2d !important;
-    border: 1px solid #ffccc7;
-    padding: 0.5rem 1.2rem;
-    border-radius: 6px;
-    font-size: 1.35rem;
-    font-weight: 500;
-}
-
 /* Sản phẩm */
 .body .container-sm .cart-thumb {
     position: relative;
@@ -300,15 +270,6 @@
     color: #ee4d2d;
 }
 
-.body .container-sm .cart-variant {
-    background: #f8fafc;
-    color: #64748b;
-    font-size: 1.35rem;
-    padding: 0.35rem 0.9rem;
-    border-radius: 4px;
-    border: 1px solid #e2e8f0;
-}
-
 /* Đơn giá */
 .body .container-sm .cart-price {
     text-align: center;
@@ -326,37 +287,71 @@
     color: #0f172a;
 }
 
-/* Số lượng (to rõ ràng) */
+/* Số lượng */
 .body .container-sm .cart-qty {
-    width: 12.5rem;
+    display: flex;
+    flex: 0 1 11rem;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 11rem;
+    max-width: 100%;
+    min-width: 0;
+    height: 3.4rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
 }
 
 .body .container-sm .cart-qty .btn,
 .body .container-sm .cart-qty .form-control {
     font-size: 1.5rem;
-    height: 3.4rem;
+    height: 100%;
+    margin: 0;
     padding: 0;
+    border: 0;
+    border-radius: 0;
     box-shadow: none;
 }
 
 .body .container-sm .cart-qty .btn {
-    width: 3.4rem;
+    display: grid;
+    place-items: center;
+    flex: 0 0 3.2rem;
+    width: 3.2rem;
+    line-height: 1;
     font-weight: 700;
     background: #f8fafc;
-    border-color: #cbd5e1;
     color: #334155;
     transition: all 0.15s ease;
 }
 
-.body .container-sm .cart-qty .btn:hover {
+.body .container-sm .cart-qty .btn:not(:disabled):hover {
     background: #e2e8f0;
     color: #0f172a;
 }
 
 .body .container-sm .cart-qty .form-control {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    border-inline: 1px solid #cbd5e1;
+    appearance: textfield;
+    text-align: center;
+    line-height: 1.5;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: #0f172a;
-    border-color: #cbd5e1;
+}
+
+.body .container-sm .cart-qty .form-control::-webkit-inner-spin-button,
+.body .container-sm .cart-qty .form-control::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.body .container-sm .cart-qty:focus-within {
+    border-color: var(--primary_color, #1d4ed8);
+    box-shadow: 0 0 0 2px var(--primary_soft, #eff6ff);
 }
 
 /* Số tiền (Thành tiền) */
@@ -723,7 +718,98 @@
     outline-offset: 3px;
 }
 
+@media (min-width: 768px) and (max-width: 991.98px) {
+    #cart_header_row .row > .col-md-5,
+    .body .container-sm .cart-item-row > .cart-product-column {
+        flex: 0 0 32%;
+        max-width: 32%;
+    }
+
+    #cart_header_row .row > .col-md-2,
+    #cart_header_row .row > .col-md-1,
+    .body .container-sm .cart-item-row > .cart-price,
+    .body .container-sm .cart-item-row > .cart-qty-column,
+    .body .container-sm .cart-item-row > .cart-total,
+    .body .container-sm .cart-item-row > .cart-actions {
+        flex: 0 0 17%;
+        max-width: 17%;
+    }
+}
+
 @media (max-width: 767.98px) {
+    .body .container-sm .cart-item-row {
+        --cart-mobile-details-indent: calc(3rem + 56px);
+    }
+
+    .body .container-sm .cart-price {
+        display: none;
+    }
+
+    .body .container-sm .cart-product-column {
+        gap: 0.5rem !important;
+    }
+
+    .body .container-sm .cart-item-row .cart-thumb {
+        flex: 0 0 56px;
+        width: 56px !important;
+        height: 56px !important;
+    }
+
+    .body .container-sm .cart-item-row > .cart-qty-column {
+        margin-left: var(--cart-mobile-details-indent);
+    }
+
+    .body .container-sm .cart-item-row > .cart-qty-column,
+    .body .container-sm .cart-item-row > .cart-total,
+    .body .container-sm .cart-item-row > .cart-actions {
+        flex: 0 0 calc((100% - var(--cart-mobile-details-indent)) / 3);
+        max-width: calc((100% - var(--cart-mobile-details-indent)) / 3);
+    }
+
+    .body .container-sm .cart-qty .btn {
+        flex-basis: 2.4rem;
+        width: 2.4rem;
+    }
+
+    .body .container-sm .cart-actions .btn-delete-item {
+        gap: 0.3rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 1.2rem;
+    }
+
+    .body .container-sm .cart-actions .delete-icon {
+        font-size: 1.6rem !important;
+    }
+
+    .body .container-sm .cart-total {
+        padding-inline: 0.25rem;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .body .container-sm .cart-total::before {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: #64748b;
+        font-size: 1.05rem;
+        font-weight: 500;
+        line-height: 1.2;
+    }
+
+    .body .container-sm .cart-total::before {
+        content: "Thành tiền";
+    }
+
+    .body .container-sm .cart-total {
+        font-size: 1.25rem;
+        line-height: 1.3;
+    }
+
+    .body .container-sm .cart-sum {
+        font-size: 2rem;
+        line-height: 1.2;
+    }
+
     #checkout_modal {
         --bs-modal-margin: 1rem;
     }

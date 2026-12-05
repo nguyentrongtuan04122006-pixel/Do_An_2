@@ -1,6 +1,9 @@
 :root{
     --primary_color:#1D4ED8;
     --secondary_color:#3B82F6;
+    --primary_hover:#1E40AF;
+    --primary_soft:#EFF6FF;
+    --primary_border:#BFDBFE;
     --tertiary_color:#F97316;
     --neutral_color:#0F172A;
 }

@@ -1,5 +1,6 @@
 import { getUserList } from "./customer.js";
-import { getProductList } from "./product.js";
+import { getProductList, saveProductList, PRODUCT_STORAGE_KEY } from "./product.js";
+import { deductStockItems, findProductVariant, isValidStockSelection, normalizeProductInventory, withInventoryLock } from "./inventory.js";
 import { getShopList } from "./seller.js";
 
 // Dữ liệu đơn hàng dùng chung cho giỏ hàng, đơn mua và người bán.
@@ -56,7 +57,15 @@ function canCancelBuyerOrder(order) {
  * @param orderId - Mã đơn hàng cần hủy.
  * @param groupKey - Khóa nhóm shop trong đơn (sellerId:shopId).
  */
-export function cancelBuyerOrder(orderId, groupKey) {
+export async function cancelBuyerOrder(orderId, groupKey) {
+    const buyerKey = getOrderStorageKey(getCurrentUser());
+    return withInventoryLock(() => {
+        if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
+        return cancelCurrentBuyerOrder(orderId, groupKey);
+    });
+}
+
+function cancelCurrentBuyerOrder(orderId, groupKey) {
     const user = getCurrentUser();
     if (!user) {
         throw new Error("Vui lòng đăng nhập để hủy đơn hàng.");
@@ -89,7 +98,15 @@ export function cancelBuyerOrder(orderId, groupKey) {
  * @param orderId - Mã đơn cần xác nhận đã nhận hàng.
  * @param groupKey - Khóa nhóm shop trong đơn (sellerId:shopId).
  */
-export function confirmBuyerOrder(orderId, groupKey) {
+export async function confirmBuyerOrder(orderId, groupKey) {
+    const buyerKey = getOrderStorageKey(getCurrentUser());
+    return withInventoryLock(() => {
+        if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
+        return confirmCurrentBuyerOrder(orderId, groupKey);
+    });
+}
+
+function confirmCurrentBuyerOrder(orderId, groupKey) {
     const user = getCurrentUser();
     if (!user) {
         throw new Error("Vui lòng đăng nhập để xác nhận nhận hàng.");
@@ -123,17 +140,33 @@ export function confirmBuyerOrder(orderId, groupKey) {
  * @param totalAmount - Tổng tiền thanh toán của đơn.
  * @param checkout - Thông tin buyer (name, phone, address) và paymentMethod; có thể bỏ qua để dùng hồ sơ khách và COD.
  */
-export function saveOrder(cartItems, totalAmount, checkout) {
+export async function saveOrder(cartItems, totalAmount, checkout) {
+    const buyerKey = getOrderStorageKey(getCurrentUser());
+    const commit = () => {
+        if (getOrderStorageKey(getCurrentUser()) !== buyerKey) {
+            throw new Error("Tài khoản đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.");
+        }
+        return createOrder(cartItems, totalAmount, checkout);
+    };
+    // Các tab cùng trình duyệt phải kiểm tra và trừ kho lần lượt.
+    return withInventoryLock(commit);
+}
+
+function createOrder(cartItems, totalAmount, checkout) {
     const user = getCurrentUser();
     if (!user || !cartItems || cartItems.length === 0) {
         return null;
     }
+    cartItems = cartItems.map(item => ({ ...item, productId: item.productId ?? item.id }));
 
     // Bước 1: kiểm tra thông tin nhận hàng và chụp lại sản phẩm đã mua.
     const checkoutInfo = getCheckoutInfo(user, checkout);
     const storageKey = getOrderStorageKey(user);
     const savedOrders = readOrderList(storageKey);
-    const items = copyCartItems(cartItems);
+    const products = getProductList();
+    // Kiểm tra toàn bộ giỏ, kể cả các dòng trùng biến thể, trước khi ghi dữ liệu.
+    const updatedProducts = deductStockItems(products, cartItems);
+    const items = copyCartItems(cartItems, products);
 
     // Bước 2: tạo đơn và trạng thái riêng cho từng shop.
     const order = {
@@ -154,6 +187,7 @@ export function saveOrder(cartItems, totalAmount, checkout) {
         voucherSellerId: checkout && checkout.voucherSellerId != null ? String(checkout.voucherSellerId) : "",
         totalAmount: totalAmount,
         status: "Chờ xác nhận",
+        inventoryDeducted: true,
         shopStates: {}
     };
 
@@ -169,8 +203,25 @@ export function saveOrder(cartItems, totalAmount, checkout) {
 
     // Bước 3: thêm đơn mới lên đầu danh sách và lưu lại.
     savedOrders.unshift(order);
-    localStorage.setItem(storageKey, JSON.stringify(savedOrders));
+    saveOrderAndInventory(storageKey, savedOrders, updatedProducts);
     return order;
+}
+
+// Ghi kho và đơn cùng một thao tác; phục hồi kho nếu không lưu được đơn.
+function saveOrderAndInventory(storageKey, orders, products) {
+    const previousProducts = localStorage.getItem(PRODUCT_STORAGE_KEY);
+    saveProductList(products);
+    const writtenProducts = localStorage.getItem(PRODUCT_STORAGE_KEY);
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(orders));
+    } catch (error) {
+        // Không ghi đè thay đổi kho mới hơn của một tab khác khi phục hồi.
+        if (localStorage.getItem(PRODUCT_STORAGE_KEY) === writtenProducts) {
+            if (previousProducts === null) localStorage.removeItem(PRODUCT_STORAGE_KEY);
+            else localStorage.setItem(PRODUCT_STORAGE_KEY, previousProducts);
+        }
+        throw new Error("Không thể lưu đơn hàng. Vui lòng kiểm tra bộ nhớ trình duyệt và thử lại.", { cause: error });
+    }
 }
 
 // 2. CÁC HÀM NGƯỜI BÁN GỌI
@@ -230,7 +281,11 @@ export function getSellerOrders() {
  * @param statusCode - Mã trạng thái mới thuộc orderStatuses.
  * @param message - Nội dung thao tác ghi vào lịch sử đơn.
  */
-export function updateSellerOrder(order, statusCode, message) {
+export async function updateSellerOrder(order, statusCode, message) {
+    return withInventoryLock(() => updateCurrentSellerOrder(order, statusCode, message));
+}
+
+function updateCurrentSellerOrder(order, statusCode, message) {
     const sellerOrders = getSellerOrders();
     let currentOrder = null;
 
@@ -457,6 +512,9 @@ function saveOrderStatus(order, statusCode, message) {
     }
 
     const groupOrderState = Object.assign({}, savedOrder.shopStates[order.groupKey]);
+    if ((groupOrderState.revision || 0) !== order.revision) {
+        throw new Error("Đơn hàng đã thay đổi. Vui lòng tải lại và thử lại.");
+    }
     const history = [];
     for (const historyEntry of order.history || []) {
         history.push(historyEntry);
@@ -469,7 +527,35 @@ function saveOrderStatus(order, statusCode, message) {
     groupOrderState.history = history;
     savedOrder.shopStates[order.groupKey] = groupOrderState;
 
-    localStorage.setItem(order.sourceKey, JSON.stringify(savedOrders));
+    // Chỉ hoàn kho cho các đơn đã trừ kho; mỗi phần đơn của shop chỉ hoàn một lần.
+    if (savedOrder.inventoryDeducted && !groupOrderState.inventoryRestored &&
+        (statusCode === "da_huy" || statusCode === "da_hoan")) {
+        const products = getProductList();
+        const restoredProducts = products.map(product => {
+            const restored = normalizeProductInventory(product);
+            for (const item of order.items) {
+                if (String(item.id || item.productId) !== String(product.id)) continue;
+                const quantity = Number(item.quantity);
+                if (!Number.isSafeInteger(quantity) || quantity < 1) continue;
+                if (restored.variants.length) {
+                    const variant = findProductVariant(restored, item);
+                    if (!variant) continue;
+                    // Tìm lại dòng của bản sao để không sửa dữ liệu đầu vào.
+                    const target = restored.variants.find(entry => entry.id === variant.id);
+                    target.stock += quantity;
+                    restored.stock = restored.variants.reduce((sum, entry) => sum + entry.stock, 0);
+                } else {
+                    if (!isValidStockSelection(restored, item)) continue;
+                    restored.stock += quantity;
+                }
+            }
+            return restored;
+        });
+        groupOrderState.inventoryRestored = true;
+        saveOrderAndInventory(order.sourceKey, savedOrders, restoredProducts);
+    } else {
+        localStorage.setItem(order.sourceKey, JSON.stringify(savedOrders));
+    }
 }
 
 // Kiểm tra thông tin form thanh toán; nếu không có form thì dùng hồ sơ khách và COD.
@@ -513,13 +599,13 @@ function getCheckoutInfo(user, checkout) {
 /**
  * @param cartItems - Danh sách sản phẩm được chọn mua cần sao chép vào đơn.
  */
-function copyCartItems(cartItems) {
-    const products = getProductList();
+function copyCartItems(cartItems, products) {
     const orderItems = [];
 
     for (const cartItem of cartItems) {
-        const productId = cartItem.id || cartItem.productId;
+        const productId = cartItem.productId ?? cartItem.id;
         const product = findById(products, productId) || {};
+        const selectedVariant = findProductVariant(product, cartItem);
         let shopId = product.shopId;
         let sellerId = product.sellerId;
         if (shopId == null) {
@@ -542,6 +628,7 @@ function copyCartItems(cartItems) {
 
         orderItems.push({
             id: productId,
+            productId,
             name: cartItem.name,
             image: cartItem.image,
             shopId: shopId,
@@ -550,6 +637,9 @@ function copyCartItems(cartItems) {
             price: cartItem.price,
             originalPrice: cartItem.originalPrice || cartItem.oldPrice || cartItem.price,
             quantity: cartItem.quantity,
+            variantId: selectedVariant?.id || null,
+            colorValue: selectedVariant?.color || "",
+            typeValue: selectedVariant?.type || "",
             variant: variant
         });
     }
@@ -674,7 +764,7 @@ function groupItemsByShop(items, products, shops) {
     for (const savedItem of items) {
         // Sao chép trước khi bổ sung thông tin để không sửa sản phẩm trong đơn gốc.
         const item = Object.assign({}, savedItem);
-        const product = findById(products, item.id) || {};
+        const product = findById(products, item.productId ?? item.id) || {};
         // 
         if (item.shopId == null) {
             item.shopId = product.shopId;

@@ -80,6 +80,7 @@ export function getVoucherClaim(voucherId, user = getCurrentVoucherUser()) {
 
 export function getVoucherState(voucher) {
     const today = currentDateString();
+    if (voucher.cancelledAt != null) return "cancelled";
     if (!voucher.active) return "inactive";
     if (today < voucher.startDate) return "upcoming";
     if (today > voucher.endDate) return "expired";
@@ -117,7 +118,7 @@ export function evaluateVoucher(voucher, items, user = getCurrentVoucherUser()) 
     if (!voucher) return { error: "Mã voucher không hợp lệ hoặc đã hết hạn." };
     const claim = getVoucherClaim(voucher.id, user);
     const voucherState = getVoucherState(voucher);
-    if (["inactive", "upcoming", "expired"].includes(voucherState)
+    if (["cancelled", "inactive", "upcoming", "expired"].includes(voucherState)
         || (voucherState === "sold-out" && !claim)) {
         return { error: "Mã voucher không hợp lệ hoặc đã hết hạn." };
     }
@@ -179,42 +180,76 @@ export function takePendingVoucher() {
     return code;
 }
 
-export function createSellerVoucher(data) {
+const sellerVoucherFields = ["code", "title", "description", "discountType", "discountValue", "maxDiscount", "minOrder", "quantity", "startDate", "endDate"];
+
+function isValidVoucherDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000-")) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateSellerVoucher(data, vouchers, voucherId = null, claimedCount = 0) {
+    const code = String(data.code || "").trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{4,20}$/.test(code)) throw new Error("Mã voucher gồm 4–20 ký tự chữ, số, _ hoặc -.");
+    if (vouchers.some(voucher => String(voucher.id) !== String(voucherId)
+        && String(voucher.code || "").trim().toUpperCase() === code)) {
+        throw new Error("Mã voucher đã tồn tại, hãy chọn mã khác.");
+    }
+    const title = String(data.title || "").trim();
+    const description = String(data.description || "").trim();
+    if (!title || title.length > 60) throw new Error("Tên ưu đãi cần từ 1 đến 60 ký tự.");
+    if (description.length > 160) throw new Error("Mô tả voucher tối đa 160 ký tự.");
+    const discountType = data.discountType ?? "fixed";
+    if (!["fixed", "percent"].includes(discountType)) throw new Error("Hình thức giảm giá không hợp lệ.");
+    const discountValue = Number(data.discountValue);
+    const quantity = Number(data.quantity);
+    const minOrder = Number(data.minOrder || 0);
+    const maxDiscount = Number(data.maxDiscount || 0);
+    if (!Number.isSafeInteger(discountValue) || discountValue <= 0
+        || !Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Mức giảm và số lượt phát hành phải là số nguyên lớn hơn 0, trong giới hạn cho phép.");
+    }
+    if (!Number.isSafeInteger(minOrder) || minOrder < 0 || !Number.isSafeInteger(maxDiscount) || maxDiscount < 0
+        || (discountType === "percent" && discountValue > 100)) {
+        throw new Error("Giá trị giảm, đơn tối thiểu hoặc giảm tối đa không hợp lệ. Phần trăm giảm tối đa là 100%.");
+    }
+    if (!Number.isSafeInteger(claimedCount) || claimedCount < 0) throw new Error("Dữ liệu lượt thu thập voucher không hợp lệ.");
+    if (quantity < claimedCount) throw new Error(`Số lượt phát hành không được nhỏ hơn ${claimedCount.toLocaleString("vi-VN")} lượt đã thu thập.`);
+    const startDate = String(data.startDate || "").trim();
+    const endDate = String(data.endDate || "").trim();
+    if (!isValidVoucherDate(startDate) || !isValidVoucherDate(endDate)) throw new Error("Vui lòng nhập ngày bắt đầu và ngày kết thúc hợp lệ.");
+    if (endDate < startDate) throw new Error("Ngày kết thúc cần bằng hoặc sau ngày bắt đầu.");
+    return { code, title, description, discountType, discountValue, maxDiscount: discountType === "percent" ? maxDiscount : 0, minOrder, quantity, startDate, endDate };
+}
+
+function sellerVoucherContext() {
     const seller = getCurrentSeller();
     const sellerId = seller && (seller.id || seller.account || seller.email);
     if (!sellerId) throw new Error("Vui lòng đăng nhập tài khoản người bán.");
+    return { seller, sellerId: String(sellerId) };
+}
+
+function findSellerVoucher(vouchers, voucherId) {
+    const { sellerId } = sellerVoucherContext();
+    const voucher = vouchers.find(item => String(item.id) === String(voucherId)
+        && item.scope === "shop" && String(item.sellerId) === sellerId);
+    if (!voucher) throw new Error("Không tìm thấy voucher thuộc gian hàng của bạn.");
+    return voucher;
+}
+
+export function createSellerVoucher(data) {
+    const { seller, sellerId } = sellerVoucherContext();
     const sellerShop = getShopList().find(shop => String(shop.sellerId) === String(sellerId));
     const shopId = seller.shopId || (sellerShop && sellerShop.id);
     if (shopId == null || shopId === "") throw new Error("Không tìm thấy gian hàng để gắn voucher.");
 
-    const code = String(data.code || "").trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{4,20}$/.test(code)) throw new Error("Mã voucher gồm 4–20 ký tự chữ, số, _ hoặc -.");
-    if (findVoucherByCode(code)) throw new Error("Mã voucher đã tồn tại, hãy chọn mã khác.");
-    const value = Number(data.discountValue);
-    const minOrder = Number(data.minOrder || 0);
-    const quantity = Number(data.quantity);
-    const maxDiscount = Number(data.maxDiscount || 0);
-    const startDate = String(data.startDate || "");
-    const endDate = String(data.endDate || "");
-    const title = String(data.title || "").trim();
-    if (!title) throw new Error("Vui lòng nhập tên ưu đãi.");
-    if (!Number.isFinite(value) || !(value > 0) || !Number.isInteger(quantity) || !(quantity > 0)) throw new Error("Mức giảm và số lượng phải lớn hơn 0.");
-    if (!startDate || !endDate || endDate < startDate) throw new Error("Ngày kết thúc cần bằng hoặc sau ngày bắt đầu.");
-    if (!Number.isFinite(minOrder) || minOrder < 0 || !Number.isFinite(maxDiscount) || maxDiscount < 0 || (data.discountType === "percent" && value > 100)) throw new Error("Giá trị giảm hoặc đơn tối thiểu không hợp lệ.");
+    const vouchers = getVouchers();
+    const details = validateSellerVoucher(data, vouchers);
 
     const voucher = {
         id: `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        code,
-        title,
-        description: String(data.description || "").trim(),
-        discountType: data.discountType === "percent" ? "percent" : "fixed",
-        discountValue: value,
-        maxDiscount: data.discountType === "percent" ? maxDiscount : 0,
-        minOrder,
-        quantity,
+        ...details,
         claimedCount: 0,
-        startDate,
-        endDate,
         scope: "shop",
         sellerId: String(sellerId),
         shopId,
@@ -222,17 +257,28 @@ export function createSellerVoucher(data) {
         active: true,
         createdAt: Date.now()
     };
-    saveVouchers([...getVouchers(), voucher]);
+    saveVouchers([...vouchers, voucher]);
     return voucher;
 }
 
 export function updateSellerVoucher(voucherId, updates) {
-    const seller = getCurrentSeller();
-    const sellerId = seller && String(seller.id || seller.account || seller.email);
     const vouchers = getVouchers();
-    const voucher = vouchers.find(item => item.id === voucherId && item.sellerId === sellerId);
-    if (!voucher) throw new Error("Không tìm thấy voucher thuộc gian hàng của bạn.");
-    Object.assign(voucher, updates);
-    saveVouchers(vouchers);
-    return voucher;
+    const voucher = findSellerVoucher(vouchers, voucherId);
+    if (getVoucherState(voucher) === "cancelled") throw new Error("Voucher đã hủy không thể chỉnh sửa hoặc bật lại.");
+    const editable = Object.fromEntries(sellerVoucherFields.filter(field => Object.hasOwn(updates, field))
+        .map(field => [field, updates[field]]));
+    const details = validateSellerVoucher({ ...voucher, ...editable }, vouchers, voucher.id, Number(voucher.claimedCount || 0));
+    if (Object.hasOwn(updates, "active") && typeof updates.active !== "boolean") throw new Error("Trạng thái hoạt động của voucher không hợp lệ.");
+    const updated = { ...voucher, ...details, ...(Object.hasOwn(updates, "active") ? { active: updates.active } : {}) };
+    saveVouchers(vouchers.map(item => item === voucher ? updated : item));
+    return updated;
+}
+
+export function cancelSellerVoucher(voucherId) {
+    const vouchers = getVouchers();
+    const voucher = findSellerVoucher(vouchers, voucherId);
+    if (getVoucherState(voucher) === "cancelled") return voucher;
+    const cancelled = { ...voucher, active: false, cancelledAt: Date.now() };
+    saveVouchers(vouchers.map(item => item === voucher ? cancelled : item));
+    return cancelled;
 }

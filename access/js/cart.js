@@ -1,4 +1,5 @@
-import { escapeProductHtml } from "./product.js";
+import { escapeProductHtml, getProductList, PRODUCT_STORAGE_KEY } from "./product.js";
+import { findProductVariant, getAvailableStock, isValidStockSelection, validateStockItems } from "./inventory.js";
 import { getCheckoutBuyer, saveOrder } from "./order.js";
 import { applyVoucherCode, evaluateVoucher, findVoucherByCode, markVoucherUsed, takePendingVoucher } from "./voucher.js";
 
@@ -93,32 +94,40 @@ export function addToCart(newItem) {
         return false;
     }
 
-    const cart = getCart();
-
-    // Tìm xem sản phẩm đã có trong giỏ chưa (cùng productId, cùng màu sắc, cùng loại)
-    const existingIndex = cart.findIndex(item => 
-        item.productId === newItem.productId &&
-        (item.color || "") === (newItem.color || "") &&
-        (item.type || "") === (newItem.type || "")
-    );
-
-    if (existingIndex > -1) {
-        // Đã có: tăng số lượng
-        cart[existingIndex].quantity = (Number(cart[existingIndex].quantity) || 1) + (Number(newItem.quantity) || 1);
-        if (newItem.image) {
-            cart[existingIndex].image = newItem.image; // Cập nhật ảnh nếu có
-        }
-    } else {
-        // Chưa có: thêm mới
-        cart.push({
+    try {
+        const products = getProductList();
+        validateStockItems(products, [newItem]);
+        const cart = getCart();
+        const product = products.find(item => String(item.id) === String(newItem.productId));
+        const variant = findProductVariant(product, newItem);
+        const sameVariant = item => String(item.productId) === String(newItem.productId) &&
+            isValidStockSelection(product, item) &&
+            (findProductVariant(product, item)?.id || null) === (variant?.id || null);
+        const existingIndex = cart.findIndex(sameVariant);
+        const canonicalItem = {
             ...newItem,
-            quantity: Number(newItem.quantity) || 1,
-            selected: true // Mặc định chọn để tính tiền
-        });
+            variantId: variant?.id || null,
+            colorValue: variant?.color || "",
+            typeValue: variant?.type || "",
+            quantity: Number(newItem.quantity)
+        };
+        if (existingIndex > -1) {
+            cart[existingIndex] = {
+                ...cart[existingIndex],
+                ...canonicalItem,
+                quantity: Number(cart[existingIndex].quantity) + canonicalItem.quantity
+            };
+        } else {
+            cart.push({ ...canonicalItem, selected: true });
+        }
+        // Tính cả những dòng giỏ cũ trùng biến thể để không cộng quá tồn kho.
+        validateStockItems(products, cart.filter(sameVariant));
+        saveCart(cart);
+        return true;
+    } catch (error) {
+        alert(error.message || "Không thể thêm sản phẩm vào giỏ hàng.");
+        return false;
     }
-
-    saveCart(cart);
-    return true;
 }
 
 /**
@@ -138,9 +147,24 @@ export function removeFromCart(index) {
 export function updateQuantity(index, newQty) {
     const cart = getCart();
     if (index >= 0 && index < cart.length) {
-        cart[index].quantity = Math.max(1, Number(newQty) || 1);
-        saveCart(cart);
+        try {
+            const products = getProductList();
+            const product = products.find(item => String(item.id) === String(cart[index].productId));
+            const variant = product && findProductVariant(product, cart[index]);
+            cart[index].quantity = Number(newQty);
+            validateStockItems(products, [cart[index]]);
+            validateStockItems(products, cart.filter(item =>
+                String(item.productId) === String(cart[index].productId) &&
+                isValidStockSelection(product, item) &&
+                (findProductVariant(product, item)?.id || null) === (variant?.id || null)
+            ));
+            saveCart(cart);
+            return true;
+        } catch (error) {
+            alert(error.message || "Số lượng sản phẩm không hợp lệ.");
+        }
     }
+    return false;
 }
 
 /**
@@ -255,13 +279,19 @@ export function renderCartPage() {
 
     // Nhóm sản phẩm theo gian hàng (shopId / shopName)
     const groupedShops = {};
+    let products = [];
+    try { products = getProductList(); } catch (error) { console.error(error); }
     cart.forEach((item, index) => {
+        const product = products.find(product => String(product.id) === String(item.productId));
+        const availableStock = product ? getAvailableStock(product, item) : 0;
+        const stockMessage = availableStock === 0 ? "Hết hàng hoặc phân loại không còn bán" :
+            Number(item.quantity) > availableStock ? `Chỉ còn ${availableStock} sản phẩm` : `Còn ${availableStock} sản phẩm`;
         const sId = item.shopId || "default";
         const sName = item.shopName || "NovaMall Store";
         if (!groupedShops[sId]) {
             groupedShops[sId] = { name: sName, items: [] };
         }
-        groupedShops[sId].items.push({ ...item, originalIndex: index });
+        groupedShops[sId].items.push({ ...item, originalIndex: index, availableStock, stockMessage });
     });
 
     // Render từng khối gian hàng
@@ -278,7 +308,7 @@ export function renderCartPage() {
 
                 ${shop.items.map(item => `
                     <div class="row align-items-center g-2 px-3 py-3 border-bottom cart-item-row" data-index="${item.originalIndex}">
-                        <div class="col-12 col-md-5 d-flex align-items-center gap-3">
+                        <div class="col-12 col-md-5 d-flex align-items-center gap-3 cart-product-column">
                             <input class="form-check-input mt-0 flex-shrink-0 item-checkbox" type="checkbox" 
                                    ${item.selected !== false ? "checked" : ""} data-index="${item.originalIndex}">
                             <div class="cart-thumb cart-thumb-phone flex-shrink-0" style="width: 90px; height: 90px;">
@@ -291,6 +321,7 @@ export function renderCartPage() {
                                 <span class="text-secondary small">
                                     Phân loại: ${escapeProductHtml(item.color || "Tiêu chuẩn")}${item.type ? `, ${escapeProductHtml(item.type)}` : ""}
                                 </span>
+                                <span class="small ${Number(item.quantity) > item.availableStock ? "text-danger" : "text-secondary"}" role="status">${escapeProductHtml(item.stockMessage)}</span>
                             </div>
                         </div>
 
@@ -299,11 +330,11 @@ export function renderCartPage() {
                             <span class="fw-bold text-danger">${item.price.toLocaleString("vi-VN")}₫</span>
                         </div>
 
-                        <div class="col-4 col-md-2 d-flex justify-content-md-center">
-                            <div class="input-group input-group-sm cart-qty" style="max-width: 110px;">
+                        <div class="col-4 col-md-2 d-flex justify-content-md-center cart-qty-column">
+                            <div class="cart-qty">
                                 <button class="btn btn-outline-secondary btn-qty-minus" data-index="${item.originalIndex}">−</button>
-                                <input type="text" class="form-control text-center input-qty" value="${item.quantity}" data-index="${item.originalIndex}">
-                                <button class="btn btn-outline-secondary btn-qty-plus" data-index="${item.originalIndex}">+</button>
+                                <input type="number" min="1" max="${item.availableStock}" step="1" class="form-control text-center input-qty" value="${item.quantity}" data-index="${item.originalIndex}" ${item.availableStock === 0 ? "disabled" : ""}>
+                                <button class="btn btn-outline-secondary btn-qty-plus" data-index="${item.originalIndex}" ${Number(item.quantity) >= item.availableStock ? "disabled" : ""}>+</button>
                             </div>
                         </div>
 
@@ -376,7 +407,7 @@ function bindCartEvents() {
     document.querySelectorAll(".input-qty").forEach(input => {
         input.addEventListener("change", function() {
             const index = Number(this.dataset.index);
-            const val = Math.max(1, parseInt(this.value) || 1);
+            const val = Number(this.value);
             updateQuantity(index, val);
             renderCartPage();
         });
@@ -398,19 +429,19 @@ function bindCartEvents() {
     // Checkbox Chọn tất cả (dưới thanh thanh toán)
     const selectAllBottom = document.getElementById("all-bottom");
     if (selectAllBottom) {
-        selectAllBottom.addEventListener("change", function() {
+        selectAllBottom.onchange = function() {
             const checked = this.checked;
             const cart = getCart();
             cart.forEach(item => item.selected = checked);
             saveCart(cart);
             renderCartPage();
-        });
+        };
     }
 
     // Nút MUA HÀNG
     const buyBtn = document.querySelector(".cart-buy");
     if (buyBtn) {
-        buyBtn.addEventListener("click", handleCheckout);
+        buyBtn.onclick = handleCheckout;
     }
 }
 
@@ -444,6 +475,16 @@ function calculateCartTotal() {
         setVoucherMessage(`Đã áp dụng ${voucherResult.voucher.code}, giảm ${voucherResult.discount.toLocaleString("vi-VN")}₫.`, "success");
     }
     updateCartTotalSummary(totalSum, selectedCount, totalSave, discount);
+    const buyButton = document.querySelector(".cart-buy");
+    if (buyButton) {
+        let stockError = "";
+        try {
+            const selectedItems = cart.filter(item => item.selected !== false);
+            if (selectedItems.length) validateStockItems(getProductList(), selectedItems);
+        } catch (error) { stockError = error.message; }
+        buyButton.disabled = selectedCount === 0 || !!stockError;
+        buyButton.title = stockError;
+    }
 }
 
 function updateCartTotalSummary(totalSum, selectedCount, totalSave, voucherDiscount = 0) {
@@ -596,6 +637,7 @@ export function handleCheckout() {
     }
 
     try {
+        validateStockItems(getProductList(), selectedItems);
         if (selectedItems.some(item => !Number.isFinite(Number(item.price)) || Number(item.price) < 0 ||
             !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
             throw new Error("Thông tin giá hoặc số lượng sản phẩm không hợp lệ. Vui lòng kiểm tra lại giỏ hàng.");
@@ -648,7 +690,7 @@ export function handleCheckout() {
     }
 }
 
-function submitCheckout(event) {
+async function submitCheckout(event) {
     event.preventDefault();
     if (checkoutSubmitting || !checkoutDraft) return;
     const form = document.getElementById("checkout_form");
@@ -686,7 +728,7 @@ function submitCheckout(event) {
             voucherShopId: checkoutDraft.voucher?.shopId || "",
             voucherSellerId: checkoutDraft.voucher?.sellerId || ""
         };
-        const order = saveOrder(checkoutDraft.selectedItems, checkoutDraft.total, checkout);
+        const order = await saveOrder(checkoutDraft.selectedItems, checkoutDraft.total, checkout);
         if (!order) throw new Error("Không thể đặt hàng. Vui lòng đăng nhập và thử lại.");
         if (checkout.voucherCode) {
             try {
@@ -712,3 +754,11 @@ function submitCheckout(event) {
         button.disabled = false;
     }
 }
+
+// Kho có thể thay đổi do một tab khác mua hàng hoặc người bán nhập lại hàng.
+window.addEventListener("storage", event => {
+    if (event.key === PRODUCT_STORAGE_KEY && document.getElementById("cart_items_wrapper")) renderCartPage();
+});
+window.addEventListener("focus", () => {
+    if (document.getElementById("cart_items_wrapper")) renderCartPage();
+});

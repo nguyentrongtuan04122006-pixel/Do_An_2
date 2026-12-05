@@ -43,12 +43,12 @@ function render() {
             voucher.discountType === "percent" && Number(voucher.maxDiscount) ? `Giảm tối đa ${money(voucher.maxDiscount)}` : "",
             voucher.scope === "shop" ? `Áp dụng tại ${voucher.shopName || "shop phát hành"}` : "Áp dụng toàn NovaMall"
         ].filter(Boolean).join(" · ");
-        const buttonLabel = claimed ? (claim.usedAt ? "Đã sử dụng" : "Dùng ngay") : "Thu thập";
-        const buttonDisabled = (claimed && claim.usedAt) || (!claimed && state !== "available");
+        const buttonLabel = state === "cancelled" ? "Đã hủy" : claimed ? (claim.usedAt ? "Đã sử dụng" : "Dùng ngay") : "Thu thập";
+        const buttonDisabled = state === "cancelled" || (claimed && claim.usedAt) || (!claimed && state !== "available");
         return `<article class="voucher-collection-card ${state === "upcoming" ? "is-upcoming" : ""}">
           <div class="voucher-ticket-side"><span class="material-symbols-outlined">confirmation_number</span><strong>${discount}</strong></div>
           <div class="voucher-ticket-main">
-            <div class="voucher-ticket-top"><span class="voucher-owner-label">${escapeHtml(voucher.shopName || "NovaMall")}</span><span class="voucher-ticket-status ${state}">${state === "upcoming" ? "Sắp diễn ra" : state === "available" ? "Đang mở" : "Không khả dụng"}</span></div>
+            <div class="voucher-ticket-top"><span class="voucher-owner-label">${escapeHtml(voucher.shopName || "NovaMall")}</span><span class="voucher-ticket-status ${state}">${state === "cancelled" ? "Đã hủy" : state === "upcoming" ? "Sắp diễn ra" : state === "available" ? "Đang mở" : "Không khả dụng"}</span></div>
             <h2>${escapeHtml(voucher.title)}</h2>
             <p class="voucher-ticket-code">Mã: <strong>${escapeHtml(voucher.code)}</strong></p>
             <p class="voucher-ticket-condition">${escapeHtml(conditions)}</p>
@@ -71,6 +71,10 @@ grid.addEventListener("click", event => {
     if (!button) return;
     const voucher = getVouchers().find(item => item.id === button.dataset.voucherId);
     if (!voucher) return;
+    if (getVoucherState(voucher) === "cancelled") {
+        render();
+        return;
+    }
     if (!getCurrentVoucherUser()) {
         if (window.confirm("Đăng nhập để lưu voucher vào tài khoản của bạn?")) window.location.href = "login.html";
         return;

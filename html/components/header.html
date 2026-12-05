@@ -94,7 +94,7 @@
                         </li>
                     </ul>
                 </div>
-                <a href="/html/seller_home.html" class="navbar__menu-seller" style="text-decoration: none;">
+                <a href="/html/seller_login.html" class="navbar__menu-seller" style="text-decoration: none;">
                     <span class="material-symbols-outlined">storefront</span>
                     Kênh người bán
                 </a>
@@ -148,14 +148,18 @@
                 </a>
             </div>
             <div class="navbar__user">
-                <button type="button" class="navbar__user-link">
+                <button type="button" class="navbar__user-link" aria-label="Tài khoản" aria-controls="user_auth" aria-expanded="false">
                     <span class="material-symbols-outlined">person</span>
                     <span id="user_name_mobile" class="navbar__user-name"></span>
                 </button>
                 <div id="user_auth" class="navbar__user-auth">
                     <!-- Chưa đăng nhập -->
-                    <a href="/html\login.html" class="navbar__user-login">Đăng nhập</a>
-                    <a href="/html\register.html" class="navbar__user-resgister">Đăng ký</a>
+                    <a href="/html/login.html" class="navbar__user-login navbar__dropdown-item">
+                        <span class="material-symbols-outlined navbar__auth-icon" aria-hidden="true">login</span>Đăng nhập
+                    </a>
+                    <a href="/html/register.html" class="navbar__user-resgister navbar__dropdown-item">
+                        <span class="material-symbols-outlined navbar__auth-icon" aria-hidden="true">person_add</span>Đăng ký
+                    </a>
 
                     <!-- Đã đăng nhập: tên + dropdown -->
                     <span id="user_name"></span>

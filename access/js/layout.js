@@ -22,6 +22,8 @@
                 loadPart("#footer", footerUrl)
             ]);
             initLogin();
+            userMobile();
+            initCategoryMenu();
             updateHeaderCartBadge();
             try {
                 const searchModuleUrl = new URL("./search.js", scriptUrl);
@@ -30,7 +32,6 @@
             } catch (err) {
                 console.warn("Không thể tải search.js:", err);
             }
-            userMobile();
             if (typeof window.initHomeFeatures === "function") {
                 window.initHomeFeatures();
             }
@@ -43,6 +44,29 @@
 })();
 
 let dropdownBound = false;
+
+function initCategoryMenu() {
+    const menu = document.querySelector(".navbar__menu");
+    const category = document.querySelector(".navbar__menu-category");
+    const closeButton = document.querySelector(".navbar__menu-close");
+    const overlay = document.querySelector(".over_lay");
+    if (!menu || !category || !closeButton || !overlay || menu.dataset.categoryMenuBound) return;
+    menu.dataset.categoryMenuBound = "true";
+
+    function setOpen(open) {
+        category.classList.toggle("show", open);
+        overlay.classList.toggle("show", open);
+    }
+
+    menu.addEventListener("click", event => {
+        if (!category.contains(event.target) && !overlay.contains(event.target)) setOpen(true);
+    });
+    closeButton.addEventListener("click", () => setOpen(false));
+    overlay.addEventListener("click", () => setOpen(false));
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") setOpen(false);
+    });
+}
 
 function initLogin() {
     const userLink = document.querySelector(".navbar__user-link");
@@ -72,8 +96,8 @@ function initLogin() {
         userName.textContent = "";
         if (userNameMobile) userNameMobile.textContent = "";
         if (userIcon) userIcon.style.display = "";
-        login.style.display = "inline-block";
-        register.style.display = "inline-block";
+        login.style.display = "";
+        register.style.display = "";
         // Ẩn dropdown menu
         if (userDropdown) userDropdown.style.display = "none";
     }
@@ -85,15 +109,6 @@ function initLogin() {
             window.location.href = "/html/index.html";
         };
     }
-
-    document.onclick = function (e) {
-        if (
-            !userLink.contains(e.target) &&
-            !userAuth.contains(e.target)
-        ) {
-            userAuth.classList.remove("show");
-        }
-    };
 
     updateHeaderCartBadge();
 }
@@ -122,21 +137,34 @@ function updateHeaderCartBadge() {
     }
 }
 function userMobile() {
-     const userLink = document.querySelector(".navbar__user-link");
+    const userLink = document.querySelector(".navbar__user-link");
     const userAuth = document.querySelector(".navbar__user-auth");
 
-    if (!userLink || !userAuth) return;
+    if (!userLink || !userAuth || dropdownBound) return;
+    dropdownBound = true;
 
-    userLink.addEventListener("click", function (e) {
-        e.stopPropagation();
-        userAuth.classList.toggle("show");
+    function setOpen(open) {
+        userAuth.classList.toggle("show", open);
+        userLink.setAttribute("aria-expanded", String(open));
+    }
+
+    setOpen(false);
+
+    userLink.addEventListener("click", function () {
+        setOpen(!userAuth.classList.contains("show"));
     });
 
     // Bấm ra ngoài thì đóng
     document.addEventListener("click", function (e) {
         if (!userLink.contains(e.target) && !userAuth.contains(e.target)) {
-            userAuth.classList.remove("show");
+            setOpen(false);
+        }
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && userAuth.classList.contains("show")) {
+            setOpen(false);
+            userLink.focus();
         }
     });
 }
-userMobile();

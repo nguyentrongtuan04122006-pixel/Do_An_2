@@ -78,6 +78,7 @@
                             <input id="phone" name="phone" type="tel" autocomplete="tel-national"
                                 placeholder="Ví dụ: 0988 686 929">
                         </div>
+                        <div class="error_phone" aria-live="polite"></div>
 
                     </div>
                 </div>
@@ -93,6 +94,7 @@
                             <input id="email" name="email" type="email" autocomplete="email"
                                 placeholder="seller@novamall.vn">
                         </div>
+                        <div class="error_email" aria-live="polite"></div>
 
                     </div>
                 </div>
@@ -113,6 +115,7 @@
                             <input id="pw" name="password" type="password" autocomplete="new-password"
                                 placeholder="Nhập mật khẩu">
                         </div>
+                        <div class="error_pw" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -127,6 +130,7 @@
                             <input id="pw2" name="password_confirm" type="password" autocomplete="new-password"
                                 placeholder="Nhập lại mật khẩu">
                         </div>
+                        <div class="error_pw2" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -168,6 +172,7 @@
                             <input id="shop" name="shop_name" type="text" maxlength="30" autocomplete="off"
                                 placeholder="Ví dụ: Linh Modern Style">
                         </div>
+                        <div class="error_name-shop" aria-live="polite"></div>
 
                         <div class="hint split">
                             <span>Đường dẫn gian hàng: novamall.vn/shop-linh-modern</span>
@@ -195,6 +200,7 @@
                             <span class="material-symbols-outlined select-arrow">expand_more</span>
                         </div>
 
+                        <div class="error_category" aria-live="polite"></div>
                         <p class="hint">Bạn vẫn có thể thêm danh mục phụ sau khi gian hàng được kích hoạt.</p>
                     </div>
                 </div>
@@ -215,6 +221,7 @@
                             <input id="name" name="owner_name" type="text" autocomplete="name"
                                 placeholder="Ví dụ: Nguyễn Văn A">
                         </div>
+                        <div class="error_name" aria-live="polite"></div>
 
                         <p class="hint">Phải trùng khớp hoàn toàn với tên chủ tài khoản ngân hàng nhận tiền đối soát.
                         </p>
@@ -233,6 +240,7 @@
                             <input id="cccd" name="cccd" type="text" inputmode="numeric" maxlength="12"
                                 autocomplete="off" placeholder="Nhập 12 số CCCD">
                         </div>
+                        <div class="error_cccd" aria-live="polite"></div>
 
                         <p class="hint">NovaMall tự động liên kết cơ sở dữ liệu thuế quốc gia để xuất hóa đơn điện tử tự
                             động.</p>
@@ -277,6 +285,7 @@
                         <div class="input">
                             <input id="w1" name="warehouse_name" type="text" placeholder="Ví dụ: Kho Tổng TP.HCM">
                         </div>
+                        <div class="error_warehouse" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -286,6 +295,7 @@
                         <div class="input">
                             <input id="w2" name="warehouse_contact" type="text" placeholder="Họ tên người phụ trách">
                         </div>
+                        <div class="error_manager" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -295,6 +305,7 @@
                         <div class="input">
                             <input id="w3" name="warehouse_phone" type="tel" placeholder="Ví dụ: 0912 345 678">
                         </div>
+                        <div class="error_phone2" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -315,6 +326,7 @@
                             </select>
                             <span class="material-symbols-outlined select-arrow">expand_more</span>
                         </div>
+                        <div class="error_city" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -330,6 +342,7 @@
                             </select>
                             <span class="material-symbols-outlined select-arrow">expand_more</span>
                         </div>
+                        <div class="error_ward" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -339,6 +352,7 @@
                         <div class="input">
                             <input id="s" name="street" type="text" placeholder="Số nhà, tên đường">
                         </div>
+                        <div class="error_address" aria-live="polite"></div>
                     </div>
                 </div>
 
@@ -390,6 +404,7 @@
                 </div>
 
             </div>
+            <div class="error_carrier" aria-live="polite"></div>
 
         </section>
 
@@ -423,5 +438,6 @@
     </div>
 </body>
 <script src="../access/bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="../access/js/seller_register.js"></script>
 
 </html>

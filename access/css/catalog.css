@@ -183,10 +183,6 @@
     font-weight: 600;
     cursor: pointer;
 }
-.body__rating-item span{
-    font-size: 1.8rem;
-    margin-right: 5px;
-}
 .body-rating__item div{
     margin-right: 5px;
 }
@@ -213,12 +209,6 @@
     border-radius: 5px;
     font-size: 1.6rem;
 }
-.sort_left{
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .sort_label {
   margin-right: 4px;
   font-weight: 600;

@@ -75,22 +75,27 @@
         });
     });
 
-    document.getElementById("order_items_wrapper").addEventListener("click", event => {
+    let updatingOrder = false;
+    document.getElementById("order_items_wrapper").addEventListener("click", async event => {
         const button = event.target.closest("[data-cancel-order], [data-receive-order]");
-        if (!button || button.disabled) return;
+        if (!button || button.disabled || updatingOrder) return;
         const receiving = button.hasAttribute("data-receive-order");
         const orderId = receiving ? button.dataset.receiveOrder : button.dataset.cancelOrder;
         const message = receiving
             ? "Bạn xác nhận đã nhận được hàng của đơn " + orderId + "?"
             : "Bạn có chắc muốn hủy đơn " + orderId + "?";
         if (!window.confirm(message)) return;
+        updatingOrder = true;
+        button.disabled = true;
         try {
-            if (receiving) confirmBuyerOrder(orderId, button.dataset.groupKey);
-            else cancelBuyerOrder(orderId, button.dataset.groupKey);
+            if (receiving) await confirmBuyerOrder(orderId, button.dataset.groupKey);
+            else await cancelBuyerOrder(orderId, button.dataset.groupKey);
         } catch (error) {
             window.alert(error.message);
+        } finally {
+            updatingOrder = false;
+            refreshOrders();
         }
-        refreshOrders();
     });
 </script>
 

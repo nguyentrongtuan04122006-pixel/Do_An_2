@@ -1,10 +1,17 @@
-import { productList, escapeProductHtml } from "../js/product.js";
+import { productList, getProductList, escapeProductHtml } from "../js/product.js";
 import { getShopList } from "./seller.js";
 import { addToCart, showAddToCartSuccessToast } from "./cart.js";
+import { findProductVariant, getAvailableStock, getProductVariants } from "./inventory.js";
 
 const params = new URLSearchParams(window.location.search);
 const productId = Number(params.get("id"));
-const product = productList.find(item => item.id === productId);
+let product;
+try {
+    product = getProductList().find(item => item.id === productId && item.status === "DANG_BAN");
+} catch (error) {
+    console.warn(error.message);
+}
+const selection = { colorValue: "", typeValue: "" };
 
 const mainImg = document.getElementById("main_image");
 const mainVideo = document.getElementById("main_video");
@@ -79,43 +86,140 @@ function renderInfo() {
 function renderOption() {
     const colorContainer = document.querySelector('[data-group="color"]');
     const typeContainer = document.querySelector('[data-group="type"]');
-    const colors = product.options?.color ?? [];
-    const types = product.options?.type ?? [];
+    const colors = (product.options?.color ?? []).map(option => ({
+        ...option, value: String(option.value ?? option.name ?? "")
+    }));
+    const types = (product.options?.type ?? []).map(option => ({
+        ...option, value: String(option.value ?? option.name ?? "")
+    }));
 
     colorContainer.closest(".option_row").style.display = colors.length ? "" : "none";
     typeContainer.closest(".option_row").style.display = types.length ? "" : "none";
 
-    colorContainer.innerHTML = colors.map(c => `
-        <button type="button" class="option_item ${c.disabled ? "disabled" : ""}"
-                data-value="${escapeProductHtml(c.value)}" data-image="${escapeProductHtml(c.image || product.image)}" ${c.disabled ? "disabled" : ""}>
+    const variants = getProductVariants(product);
+    const isSelling = product.status === "DANG_BAN";
+    colorContainer.innerHTML = colors.map(c => {
+        const disabled = !isSelling || !variants.some(variant => variant.color === c.value && variant.stock > 0);
+        const active = selection.colorValue === c.value;
+        return `
+        <button type="button" class="option_item ${active ? "active" : ""} ${disabled ? "disabled" : ""}"
+                data-value="${escapeProductHtml(c.value)}" data-image="${escapeProductHtml(c.image || product.image)}"
+                aria-pressed="${active}" title="${escapeProductHtml(c.name)}${disabled ? " — Hết hàng" : ""}" ${disabled ? "disabled" : ""}>
             <img src="${escapeProductHtml(c.image || product.image)}" alt=""><span>${escapeProductHtml(c.name)}</span>
-        </button>`).join("");
+        </button>`;
+    }).join("");
 
-    typeContainer.innerHTML = types.map(t => `
-        <button type="button" class="option_item ${t.disabled ? "disabled" : ""}"
-                data-value="${escapeProductHtml(t.value)}" ${t.disabled ? "disabled" : ""}>
+    typeContainer.innerHTML = types.map(t => {
+        const disabled = !isSelling || !variants.some(variant => variant.type === t.value &&
+            (!colors.length || variant.color === selection.colorValue) && variant.stock > 0);
+        const active = selection.typeValue === t.value;
+        return `
+        <button type="button" class="option_item ${active ? "active" : ""} ${disabled ? "disabled" : ""}"
+                data-value="${escapeProductHtml(t.value)}" aria-pressed="${active}"
+                title="${escapeProductHtml(t.name)}${disabled ? " — Hết hàng" : ""}" ${disabled ? "disabled" : ""}>
             <span>${escapeProductHtml(t.name)}</span>
-        </button>`).join("");
+        </button>`;
+    }).join("");
 
-    document.querySelectorAll(".option_list").forEach(list => {
-        list.addEventListener("click", e => {
+    [colorContainer, typeContainer].forEach(list => {
+        list.onclick = e => {
             const btn = e.target.closest(".option_item");
             if (!btn || btn.disabled) return;
-            list.querySelectorAll(".option_item").forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-        });
+            document.getElementById("product_selection_notice").hidden = true;
+            if (list.dataset.group === "color") {
+                selection.colorValue = btn.dataset.value;
+                const choices = variants.filter(variant => variant.color === selection.colorValue && variant.stock > 0);
+                const next = choices.find(variant => variant.type === selection.typeValue) || choices[0];
+                selection.typeValue = next?.type || "";
+                showMedia("image", btn.dataset.image || product.image);
+            } else {
+                if (!colors.length) selection.colorValue = "";
+                selection.typeValue = btn.dataset.value;
+            }
+            renderOption();
+            updateStockUi();
+        };
     });
 }
 
 /* ================= SỐ LƯỢNG ================= */
+function updateStockUi() {
+    const stock = getAvailableStock(product, selection);
+    const input = document.getElementById("qty_input");
+    const quantity = stock > 0 ? Math.min(stock, Math.max(1, Math.floor(Number(input.value)) || 1)) : 0;
+    input.value = quantity;
+    input.max = stock;
+    input.disabled = stock === 0;
+    document.getElementById("qty_minus").disabled = stock === 0 || quantity <= 1;
+    document.getElementById("qty_plus").disabled = stock === 0 || quantity >= stock;
+    document.getElementById("btn_add-cart").disabled = stock === 0;
+    document.getElementById("btn_buy-now").disabled = stock === 0;
+    const stockLabel = document.getElementById("product_stock_status");
+    stockLabel.classList.toggle("stock--empty", stock === 0);
+    stockLabel.textContent = product.status !== "DANG_BAN" ? "Sản phẩm đã ngừng bán" : stock > 0
+        ? `Còn ${stock.toLocaleString("vi-VN")} sản phẩm`
+        : Number(product.stock) > 0 ? "Biến thể này đã hết hàng" : "Hết hàng";
+}
+
+function refreshInventory() {
+    let selectionChanged = false;
+    try {
+        const latest = getProductList().find(item => item.id === productId);
+        product = latest || { ...product, status: "DA_AN" };
+        if (latest) {
+            const selectionExists = ["color", "type"].every(group => {
+                const options = latest.options?.[group] || [];
+                const selectedValue = selection[`${group}Value`];
+                return options.length
+                    ? options.some(option => String(option.value ?? option.name ?? "") === selectedValue)
+                    : selectedValue === "";
+            });
+            if (!selectionExists) {
+                const variants = getProductVariants(latest);
+                const next = variants.find(variant => variant.stock > 0) || variants[0];
+                selection.colorValue = next?.color || "";
+                selection.typeValue = next?.type || "";
+                selectionChanged = true;
+                const notice = document.getElementById("product_selection_notice");
+                notice.textContent = "Phân loại đã thay đổi. Vui lòng kiểm tra lại trước khi mua.";
+                notice.hidden = false;
+                const color = latest.options?.color?.find(option =>
+                    String(option.value ?? option.name ?? "") === selection.colorValue);
+                showMedia("image", color?.image || latest.image);
+            }
+        }
+    } catch (error) {
+        console.warn(error.message);
+        product = { ...product, status: "DA_AN" };
+    }
+    // Giữ nguyên biến thể đã chọn khi tồn kho đổi, tránh mua nhầm loại khác.
+    renderOption();
+    updateStockUi();
+    renderInfo();
+    renderDescription();
+    return !selectionChanged;
+}
+
 function initQty() {
     const input = document.getElementById("qty_input");
     document.getElementById("qty_minus").addEventListener("click", () => {
         input.value = Math.max(1, (Number(input.value) || 1) - 1);
+        updateStockUi();
     });
     document.getElementById("qty_plus").addEventListener("click", () => {
         input.value = (Number(input.value) || 1) + 1;
+        updateStockUi();
     });
+    input.addEventListener("change", updateStockUi);
+    window.addEventListener("storage", event => {
+        if (event.key === "productList" || event.key === null) refreshInventory();
+        else if (event.key === "shopList") renderDescription();
+    });
+    window.addEventListener("focus", refreshInventory);
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") refreshInventory();
+    });
+    updateStockUi();
 }
 
 /* ================= 1. THÔNG TIN GIAN HÀNG (KÊNH NGƯỜI BÁN) ================= */
@@ -210,23 +314,29 @@ function renderShopInfo() {
 
 /* ================= 2. CHI TIẾT & MÔ TẢ SẢN PHẨM ================= */
 function renderDescription() {
-    const shop = getActiveShop();
-
-    // Đồng bộ thông số kỹ thuật với thông tin Người Bán (Kho gửi hàng, danh mục)
-    let specs = product.specs ? [...product.specs] : [
-        { label: "Danh Mục", value: `NovaMall > ${product.category || "Thiết bị số & Công nghệ"}` },
-        { label: "Thương hiệu", value: "Chính Hãng" },
-        { label: "Bảo hành", value: "12 tháng chính hãng" },
-        { label: "Kho hàng", value: `${product.stock || 100} sản phẩm có sẵn` },
-        { label: "Gửi từ", value: shop.warehouseCity || "TP. Hồ Chí Minh" }
+    const shops = getShopList();
+    const shop = shops.find(item => product.shopId && String(item.id) === String(product.shopId)) ||
+        shops.find(item => product.sellerId && String(item.sellerId) === String(product.sellerId));
+    const sentFrom = shop?.warehouse?.city || shop?.warehouse?.ward || shop?.warehouse?.address ||
+        shop?.warehouseCity || product.shopInfo?.warehouseCity;
+    const specs = [
+        { label: "Danh mục", value: product.category || "Chưa cập nhật" },
+        { label: "Kho hàng", value: `${Number(product.stock) || 0} sản phẩm có sẵn` },
+        { label: "Gửi từ", value: sentFrom || "Chưa cập nhật" }
     ];
 
-    // Cập nhật lại mục "Gửi từ" theo kho của Shop thực tế
-    const sentFromIndex = specs.findIndex(s => s.label === "Gửi từ");
-    if (sentFromIndex !== -1) {
-        specs[sentFromIndex].value = shop.warehouseCity;
-    } else {
-        specs.push({ label: "Gửi từ", value: shop.warehouseCity });
+    // Các thông số bổ sung do người bán nhập cho riêng sản phẩm này.
+    const normalizeLabel = label => label.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi-VN");
+    const labels = new Set(specs.map(spec => normalizeLabel(spec.label)));
+    for (const spec of Array.isArray(product.specs) ? product.specs : []) {
+        if (!spec || typeof spec.label !== "string" ||
+            !["string", "number"].includes(typeof spec.value)) continue;
+        const label = spec.label.trim();
+        const value = String(spec.value).trim();
+        const key = normalizeLabel(label);
+        if (!label || !value || labels.has(key)) continue;
+        labels.add(key);
+        specs.push({ label, value });
     }
 
     const specsContainer = document.getElementById("product_specs_table");
@@ -241,20 +351,9 @@ function renderDescription() {
 
     const descContainer = document.getElementById("product_desc_content");
     if (descContainer) {
-        if (product.description) {
-            descContainer.textContent = product.description;
-            descContainer.style.whiteSpace = "pre-line";
-            return;
-        }
-        descContainer.innerHTML = `
-            <h3>Mô tả sản phẩm ${escapeProductHtml(product.name)}</h3>
-            <p>Sản phẩm chính hãng chất lượng cao, phân phối bởi <strong>${escapeProductHtml(shop.name)}</strong> tại hệ thống NovaMall. Cam kết bảo hành chính hãng 12 tháng, đổi trả 1-1 trong vòng 30 ngày nếu phát sinh lỗi từ nhà sản xuất.</p>
-            <ul>
-                <li>Thiết kế hiện đại, bền đẹp và tối ưu trải nghiệm người dùng.</li>
-                <li>Được kiểm định chất lượng nghiêm ngặt trước khi xuất xưởng.</li>
-                <li>Đóng gói chắc chắn, giao hàng hỏa tốc và hỗ trợ kỹ thuật 24/7.</li>
-            </ul>
-        `;
+        const description = typeof product.description === "string" ? product.description.trim() : "";
+        descContainer.textContent = description || "Người bán chưa cập nhật mô tả sản phẩm.";
+        descContainer.classList.toggle("product_desc_content--empty", !description);
     }
 }
 
@@ -377,28 +476,36 @@ function initCartActions() {
 
     function getSelectedProductItem() {
         const qtyInput = document.getElementById("qty_input");
-        const qty = Math.max(1, parseInt(qtyInput ? qtyInput.value : 1) || 1);
+        const qty = Number(qtyInput?.value || 0);
+        if (!refreshInventory()) return null;
+        const stock = getAvailableStock(product, selection);
+        if (!stock) {
+            alert(product.status === "DANG_BAN" ? "Biến thể này đã hết hàng. Vui lòng chọn loại khác." : "Sản phẩm đã ngừng bán.");
+            return null;
+        }
+        if (!Number.isSafeInteger(qty) || qty < 1 || qty > stock) {
+            alert(`Số lượng mua phải từ 1 đến ${stock} sản phẩm còn trong kho.`);
+            return null;
+        }
 
-        // Lấy màu sắc đang chọn
-        const activeColorBtn = document.querySelector('[data-group="color"] .option_item.active');
-        const selectedColorName = activeColorBtn ? activeColorBtn.querySelector("span").textContent.trim() : (product.options?.color?.[0]?.name || "Tiêu chuẩn");
-        const selectedColorImg = activeColorBtn ? (activeColorBtn.dataset.image || activeColorBtn.querySelector("img")?.src) : product.image;
-
-        // Lấy phân loại đang chọn
-        const activeTypeBtn = document.querySelector('[data-group="type"] .option_item.active');
-        const selectedTypeName = activeTypeBtn ? activeTypeBtn.querySelector("span").textContent.trim() : (product.options?.type?.[0]?.name || "");
+        const color = product.options?.color?.find(option => String(option.value ?? option.name ?? "") === selection.colorValue);
+        const type = product.options?.type?.find(option => String(option.value ?? option.name ?? "") === selection.typeValue);
+        const variant = findProductVariant(product, selection);
 
         const shop = getActiveShop();
 
         return {
             productId: product.id,
             name: product.name,
-            image: selectedColorImg || product.image,
+            image: color?.image || product.image,
             price: product.newPrice,
             oldPrice: product.oldPrice || product.newPrice,
             quantity: qty,
-            color: selectedColorName,
-            type: selectedTypeName,
+            color: color?.name || "Tiêu chuẩn",
+            type: type?.name || "",
+            colorValue: selection.colorValue,
+            typeValue: selection.typeValue,
+            variantId: variant?.id || null,
             shopId: shop.id,
             shopName: shop.name
         };
@@ -407,6 +514,7 @@ function initCartActions() {
     if (btnAddCart) {
         btnAddCart.addEventListener("click", () => {
             const item = getSelectedProductItem();
+            if (!item) return;
             const added = addToCart(item);
             if (added) {
                 showAddToCartSuccessToast(item.name, item.quantity);
@@ -417,6 +525,7 @@ function initCartActions() {
     if (btnBuyNow) {
         btnBuyNow.addEventListener("click", () => {
             const item = getSelectedProductItem();
+            if (!item) return;
             const added = addToCart(item);
             if (added) {
                 window.location.href = "cart.html";
@@ -427,6 +536,10 @@ function initCartActions() {
 
 /* ================= CHẠY ================= */
 if (product) {
+    const variants = getProductVariants(product);
+    const initialVariant = variants.find(variant => variant.stock > 0) || variants[0];
+    selection.colorValue = initialVariant?.color || "";
+    selection.typeValue = initialVariant?.type || "";
     renderGallery();
     renderInfo();
     renderOption();
