@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111c32">
+  <title>Thống kê & Báo cáo · NovaMall Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../access/css/admin.css">
+  <script src="../access/js/admin_auth.js"></script>
+  <script src="../access/js/admin_layout.js" defer></script>
+  <script src="../access/js/admin_ui.js" defer></script>
+</head>
+<body class="admin-body" data-admin-page="reports">
+  <a class="skip-link" href="#mainContent">Đến nội dung chính</a>
+  <aside id="adminSidebar" class="admin-sidebar"></aside>
+  <div class="admin-shell">
+    <header id="adminHeader" class="admin-header"></header>
+    <main id="mainContent" class="admin-main">
+      <div class="page-heading"><div><p class="eyebrow">DỮ LIỆU & TĂNG TRƯỞNG</p><h1>Thống kê & Báo cáo</h1><p>Một góc nhìn toàn diện về hiệu quả kinh doanh trên NovaMall.</p></div><button type="button" class="btn btn-primary" data-export><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>Xuất báo cáo</button></div>
+      <div class="report-period"><div class="date-chip"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>01/12/2026 – 31/12/2026</div><span class="text-muted">So sánh với tháng 11/2026 · Số liệu mẫu cho cả tháng</span></div>
+
+      <section class="stats-grid" aria-label="Các chỉ số kinh doanh tháng 12">
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Tổng doanh thu</span><span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg></span></div><div class="stat-value">1,284 <small>tỷ ₫</small></div><div class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>18,6% <span class="text-muted">so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Đơn hàng hoàn thành</span><span class="stat-icon green"><svg class="icon" aria-hidden="true"><use href="#icon-box"></use></svg></span></div><div class="stat-value">8.462</div><div class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>12,4% <span class="text-muted">so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Giá trị đơn trung bình</span><span class="stat-icon purple"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg></span></div><div class="stat-value">151.800 <small>₫</small></div><div class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>5,5% <span class="text-muted">so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Khách hàng mới</span><span class="stat-icon orange"><svg class="icon" aria-hidden="true"><use href="#icon-user-plus"></use></svg></span></div><div class="stat-value">1.248</div><div class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>8,2% <span class="text-muted">so với tháng trước</span></div></article>
+      </section>
+
+      <div class="chart-grid">
+        <section class="panel chart-panel" aria-labelledby="revenueChartTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="revenueChartTitle">Biểu đồ doanh thu</h2><p class="panel-subtitle">Xu hướng doanh thu theo ngày trong tháng 12.</p></div><span class="tag">Tháng 12/2026</span></div>
+          <div class="chart-toolbar"><div class="chart-legend"><span><i class="legend-dot" style="background:#2563eb"></i>Tháng này</span><span><i class="legend-dot" style="background:#cbd5e1"></i>Tháng trước</span></div><span class="chart-unit">Đơn vị: triệu đồng</span></div>
+          <svg class="chart-svg" viewBox="0 0 760 286" role="img" aria-labelledby="revenueSvgTitle revenueSvgDesc">
+            <title id="revenueSvgTitle">Doanh thu mẫu tháng 12 so với tháng 11</title><desc id="revenueSvgDesc">Biểu đồ đường minh họa doanh thu từng ngày. Đường xanh tháng 12 tăng cao vào dịp 12.12 và cuối tháng. Tổng doanh thu tháng 12 là 1,284 tỷ đồng, tăng 18,6%.</desc>
+            <defs><linearGradient id="reportRevenueFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity=".21"/><stop offset="100%" stop-color="#3b82f6" stop-opacity=".015"/></linearGradient></defs>
+            <g stroke="#edf0f5" stroke-dasharray="4 5"><path d="M48 30H740"/><path d="M48 80H740"/><path d="M48 130H740"/><path d="M48 180H740"/><path d="M48 230H740"/></g>
+            <g fill="#94a3b8" font-size="11" font-family="inherit"><text x="15" y="34">80</text><text x="15" y="84">60</text><text x="15" y="134">40</text><text x="15" y="184">20</text><text x="22" y="234">0</text><text x="48" y="260">01/12</text><text x="157" y="260">05/12</text><text x="266" y="260">10/12</text><text x="376" y="260">15/12</text><text x="486" y="260">20/12</text><text x="596" y="260">25/12</text><text x="705" y="260">31/12</text></g>
+            <path d="M48 186C68 179 79 157 98 162S131 188 151 170S183 153 202 163S235 143 254 150S285 117 306 124S337 154 358 138S390 148 410 131S443 153 462 142S494 117 514 131S547 127 566 137S597 108 618 119S649 103 670 109S706 92 740 101" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/>
+            <path d="M48 169C65 169 80 145 98 150S131 177 151 153S183 113 202 126S233 143 254 119S285 62 306 65S338 122 358 111S389 139 410 115S443 94 462 101S495 124 514 109S546 77 566 88S597 91 618 72S650 50 670 59S707 81 740 46L740 230H48Z" fill="url(#reportRevenueFill)"/>
+            <path d="M48 169C65 169 80 145 98 150S131 177 151 153S183 113 202 126S233 143 254 119S285 62 306 65S338 122 358 111S389 139 410 115S443 94 462 101S495 124 514 109S546 77 566 88S597 91 618 72S650 50 670 59S707 81 740 46" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round"/>
+            <path d="M306 65V230" stroke="#93c5fd" stroke-dasharray="4 5"/>
+            <circle cx="306" cy="65" r="7" fill="#dbeafe"/><circle cx="306" cy="65" r="4" fill="#2563eb" stroke="white" stroke-width="2"><title>12/12: 66 triệu đồng (minh họa)</title></circle>
+            <rect x="258" y="19" width="96" height="28" rx="7" fill="#17253f"/><text x="306" y="37" text-anchor="middle" style="fill:white;font-size:11px" font-family="inherit">12.12 · 66 triệu ₫</text>
+          </svg>
+        </section>
+        <section class="panel chart-panel" aria-labelledby="categoryChartTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="categoryChartTitle">Doanh thu theo ngành hàng</h2><p class="panel-subtitle">Tỷ trọng doanh thu toàn sàn.</p></div></div>
+          <div class="donut-chart" style="background:conic-gradient(#2563eb 0% 38%,#60a5fa 38% 65%,#93c5fd 65% 85%,#e2e8f0 85% 100%)" role="img" aria-label="Công nghệ 38%, Thời trang 27%, Làm đẹp 20%, Khác 15%"><div class="donut-center"><span>Tổng doanh thu</span><strong>1,284 tỷ ₫</strong><span class="positive">+18,6% tháng trước</span></div></div>
+          <div class="category-legend"><div class="category-legend-item"><span><i class="legend-dot" style="background:#2563eb"></i>Công nghệ</span><strong>38%</strong></div><div class="category-legend-item"><span><i class="legend-dot" style="background:#60a5fa"></i>Thời trang</span><strong>27%</strong></div><div class="category-legend-item"><span><i class="legend-dot" style="background:#93c5fd"></i>Làm đẹp</span><strong>20%</strong></div><div class="category-legend-item"><span><i class="legend-dot" style="background:#e2e8f0"></i>Ngành hàng khác</span><strong>15%</strong></div></div>
+        </section>
+      </div>
+
+      <section class="report-insights" aria-label="Điểm nổi bật trong tháng">
+        <article class="insight-card"><span class="insight-icon blue"><svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg></span><div><div class="cell-subtitle">Ngành hàng dẫn đầu</div><div class="cell-title">Công nghệ</div><span class="text-muted">Đóng góp 38% tổng doanh thu</span></div></article>
+        <article class="insight-card"><span class="insight-icon green"><svg class="icon" aria-hidden="true"><use href="#icon-store"></use></svg></span><div><div class="cell-subtitle">Shop tăng trưởng tốt nhất</div><div class="cell-title">TechZone Official</div><span class="positive">+32,4% so với tháng trước</span></div></article>
+        <article class="insight-card"><span class="insight-icon purple"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg></span><div><div class="cell-subtitle">Tỷ lệ khách quay lại</div><div class="cell-title">42,8%</div><span class="text-muted">Tăng 3,2 điểm % so với tháng trước</span></div></article>
+      </section>
+
+      <section class="panel" aria-labelledby="topShopsTitle">
+        <div class="panel-heading"><div><h2 class="panel-title" id="topShopsTitle">Top shop có doanh thu cao nhất</h2><p class="panel-subtitle">5 gian hàng đang hoạt động trong danh sách mẫu · Tháng 12/2026.</p></div><a href="admin_shops.html" class="btn btn-ghost">Quản lý shop<svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></div>
+        <div class="table-wrap"><table class="admin-table"><thead><tr><th scope="col">Xếp hạng</th><th scope="col">Tên shop</th><th scope="col">Ngành hàng</th><th scope="col">Đơn hoàn thành</th><th scope="col">Doanh thu</th><th scope="col">Tăng trưởng</th></tr></thead><tbody>
+          <tr><td><span class="rank-number">01</span></td><td><div class="person-cell"><span class="avatar blue">TZ</span><div><div class="cell-title">TechZone Official</div><div class="cell-subtitle">#SH0001 · Đang hoạt động</div></div></div></td><td><span class="tag">Điện tử</span></td><td>1.284</td><td><strong>186.500.000 ₫</strong></td><td><span class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>32,4%</span></td></tr>
+          <tr><td><span class="rank-number">02</span></td><td><div class="person-cell"><span class="avatar green">HL</span><div><div class="cell-title">Home Living</div><div class="cell-subtitle">#SH0002 · Đang hoạt động</div></div></div></td><td><span class="tag">Nhà cửa &amp; Đời sống</span></td><td>1.126</td><td><strong>92.800.000 ₫</strong></td><td><span class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>24,8%</span></td></tr>
+          <tr><td><span class="rank-number">03</span></td><td><div class="person-cell"><span class="avatar orange">BR</span><div><div class="cell-title">The Beauty Room</div><div class="cell-subtitle">#SH0004 · Đang hoạt động</div></div></div></td><td><span class="tag">Sắc đẹp</span></td><td>986</td><td><strong>74.200.000 ₫</strong></td><td><span class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>18,2%</span></td></tr>
+          <tr><td><span class="rank-number">04</span></td><td><div class="person-cell"><span class="avatar purple">M</span><div><div class="cell-title">Mây Studio</div><div class="cell-subtitle">#SH0005 · Đang hoạt động</div></div></div></td><td><span class="tag">Thời trang</span></td><td>642</td><td><strong>58.900.000 ₫</strong></td><td><span class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>15,6%</span></td></tr>
+          <tr><td><span class="rank-number">05</span></td><td><div class="person-cell"><span class="avatar blue">SP</span><div><div class="cell-title">Sportify Vietnam</div><div class="cell-subtitle">#SH0007 · Đang hoạt động</div></div></div></td><td><span class="tag">Thể thao</span></td><td>524</td><td><strong>46.100.000 ₫</strong></td><td><span class="stat-trend negative"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-down-right"></use></svg>2,1%</span></td></tr>
+        </tbody></table></div>
+        <div class="table-footer"><span>Số liệu mẫu · Doanh thu từ đơn hàng đã hoàn thành</span><span class="text-muted">Đơn vị tiền tệ: VND</span></div>
+      </section>
+    </main>
+    <footer class="admin-footer"><span>© 2026 NovaMall. Không gian quản trị.</span><span>Dữ liệu minh họa · Phiên bản giao diện 1.0</span></footer>
+  </div>
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+  <div id="adminToast" class="toast" role="status" hidden></div>
+</body>
+</html>

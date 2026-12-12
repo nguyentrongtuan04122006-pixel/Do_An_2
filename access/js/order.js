@@ -1,6 +1,6 @@
 import { getUserList } from "./customer.js";
 import { getProductList, saveProductList, PRODUCT_STORAGE_KEY } from "./product.js";
-import { deductStockItems, findProductVariant, isValidStockSelection, normalizeProductInventory, withInventoryLock } from "./inventory.js";
+import { deductStockItems, findProductVariant, isValidStockSelection } from "./inventory.js";
 import { getShopList } from "./seller.js";
 
 // Dữ liệu đơn hàng dùng chung cho giỏ hàng, đơn mua và người bán.
@@ -59,10 +59,8 @@ function canCancelBuyerOrder(order) {
  */
 export async function cancelBuyerOrder(orderId, groupKey) {
     const buyerKey = getOrderStorageKey(getCurrentUser());
-    return withInventoryLock(() => {
-        if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
-        return cancelCurrentBuyerOrder(orderId, groupKey);
-    });
+    if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
+    return cancelCurrentBuyerOrder(orderId, groupKey);
 }
 
 function cancelCurrentBuyerOrder(orderId, groupKey) {
@@ -100,10 +98,8 @@ function cancelCurrentBuyerOrder(orderId, groupKey) {
  */
 export async function confirmBuyerOrder(orderId, groupKey) {
     const buyerKey = getOrderStorageKey(getCurrentUser());
-    return withInventoryLock(() => {
-        if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
-        return confirmCurrentBuyerOrder(orderId, groupKey);
-    });
+    if (getOrderStorageKey(getCurrentUser()) !== buyerKey) throw new Error("Tài khoản đã thay đổi. Vui lòng tải lại đơn mua.");
+    return confirmCurrentBuyerOrder(orderId, groupKey);
 }
 
 function confirmCurrentBuyerOrder(orderId, groupKey) {
@@ -148,8 +144,7 @@ export async function saveOrder(cartItems, totalAmount, checkout) {
         }
         return createOrder(cartItems, totalAmount, checkout);
     };
-    // Các tab cùng trình duyệt phải kiểm tra và trừ kho lần lượt.
-    return withInventoryLock(commit);
+    return commit();
 }
 
 function createOrder(cartItems, totalAmount, checkout) {
@@ -207,7 +202,7 @@ function createOrder(cartItems, totalAmount, checkout) {
     return order;
 }
 
-// Ghi kho và đơn cùng một thao tác; phục hồi kho nếu không lưu được đơn.
+// Ghi sản phẩm và đơn cùng một thao tác; phục hồi sản phẩm nếu không lưu được đơn.
 function saveOrderAndInventory(storageKey, orders, products) {
     const previousProducts = localStorage.getItem(PRODUCT_STORAGE_KEY);
     saveProductList(products);
@@ -215,7 +210,7 @@ function saveOrderAndInventory(storageKey, orders, products) {
     try {
         localStorage.setItem(storageKey, JSON.stringify(orders));
     } catch (error) {
-        // Không ghi đè thay đổi kho mới hơn của một tab khác khi phục hồi.
+        // Không ghi đè thay đổi sản phẩm mới hơn của một tab khác khi phục hồi.
         if (localStorage.getItem(PRODUCT_STORAGE_KEY) === writtenProducts) {
             if (previousProducts === null) localStorage.removeItem(PRODUCT_STORAGE_KEY);
             else localStorage.setItem(PRODUCT_STORAGE_KEY, previousProducts);
@@ -282,7 +277,7 @@ export function getSellerOrders() {
  * @param message - Nội dung thao tác ghi vào lịch sử đơn.
  */
 export async function updateSellerOrder(order, statusCode, message) {
-    return withInventoryLock(() => updateCurrentSellerOrder(order, statusCode, message));
+    return updateCurrentSellerOrder(order, statusCode, message);
 }
 
 function updateCurrentSellerOrder(order, statusCode, message) {
@@ -527,12 +522,37 @@ function saveOrderStatus(order, statusCode, message) {
     groupOrderState.history = history;
     savedOrder.shopStates[order.groupKey] = groupOrderState;
 
-    // Chỉ hoàn kho cho các đơn đã trừ kho; mỗi phần đơn của shop chỉ hoàn một lần.
-    if (savedOrder.inventoryDeducted && !groupOrderState.inventoryRestored &&
+    // Chỉ cộng đã bán một lần khi khách xác nhận nhận hàng của shop này.
+    if (order.statusCode === "dang_giao" && statusCode === "da_giao" && !groupOrderState.soldCounted) {
+        const products = getProductList();
+        const updatedProducts = products.map(product => {
+            let quantity = 0;
+            for (const item of order.items) {
+                if (String(item.productId ?? item.id) !== String(product.id)) continue;
+                const deliveredQuantity = Number(item.quantity);
+                if (!Number.isSafeInteger(deliveredQuantity) || deliveredQuantity < 1) {
+                    throw new Error("Số lượng sản phẩm đã giao không hợp lệ.");
+                }
+                quantity += deliveredQuantity;
+            }
+            if (!quantity) return product;
+            const sold = Number(product.sold ?? 0) + quantity;
+            if (!Number.isSafeInteger(sold) || sold < 0) {
+                throw new Error("Số lượng đã bán của sản phẩm không hợp lệ.");
+            }
+            return { ...product, sold };
+        });
+        groupOrderState.soldCounted = true;
+        saveOrderAndInventory(order.sourceKey, savedOrders, updatedProducts);
+    } else if (savedOrder.inventoryDeducted && !groupOrderState.inventoryRestored &&
         (statusCode === "da_huy" || statusCode === "da_hoan")) {
+        // Chỉ hoàn kho cho các đơn đã trừ kho; mỗi phần đơn của shop chỉ hoàn một lần.
         const products = getProductList();
         const restoredProducts = products.map(product => {
-            const restored = normalizeProductInventory(product);
+            const restored = {
+                ...product,
+                variants: product.variants.map(variant => ({ ...variant }))
+            };
             for (const item of order.items) {
                 if (String(item.id || item.productId) !== String(product.id)) continue;
                 const quantity = Number(item.quantity);
@@ -540,9 +560,7 @@ function saveOrderStatus(order, statusCode, message) {
                 if (restored.variants.length) {
                     const variant = findProductVariant(restored, item);
                     if (!variant) continue;
-                    // Tìm lại dòng của bản sao để không sửa dữ liệu đầu vào.
-                    const target = restored.variants.find(entry => entry.id === variant.id);
-                    target.stock += quantity;
+                    variant.stock += quantity;
                     restored.stock = restored.variants.reduce((sum, entry) => sum + entry.stock, 0);
                 } else {
                     if (!isValidStockSelection(restored, item)) continue;

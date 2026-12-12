@@ -208,7 +208,6 @@ function sellerRegsiter() {
             return;
         }
         const sellerId = Date.now();
-
         const newSeller = {
             id: sellerId,
             phone: sdt.value.trim(),
@@ -222,7 +221,8 @@ function sellerRegsiter() {
         const carriers = document.querySelectorAll(
             ".carrier input[type='checkbox']:checked"
         );
-
+        // lấy ds dvvc
+        // closest : tìm cha gần nhất và tìm thẻ b trong thẻ cha r lấy text 
         const carrierList = Array.from(carriers).map(item => {
             return item.closest(".carrier").querySelector("b").textContent.trim();
         });

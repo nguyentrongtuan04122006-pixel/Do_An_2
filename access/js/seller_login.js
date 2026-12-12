@@ -26,7 +26,6 @@ document.addEventListener("DOMContentLoaded", function () {
   const userList = getSellerList();
   loginForm.addEventListener('submit', function (e) {
     e.preventDefault();
-    console.log("Đã chạy submit!");
     accountError.textContent = "";
     passwordError.textContent = "";
     const seller = userList.find(user => user.email === accountInput.value.trim()

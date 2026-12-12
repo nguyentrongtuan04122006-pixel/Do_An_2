@@ -146,10 +146,22 @@
     text-decoration: none;
     font-weight: 600;
 }
-.login_right-user,.login_right-pw .login__error {
+.login__form .login__error {
     display: block;
-    color: red;
-    font-size: 1.3rem;
+    width: 90%;
+    color: #b91c1c;
+    font-size: 1.2rem;
     font-weight: 400;
-    margin-top: 0;
+    line-height: 1.5;
+    margin: 4px 0 0;
+}
+.login__form .login__error:empty {
+    display: none;
+}
+.login__form input[aria-invalid="true"] {
+    outline: 1px solid #b91c1c;
+    outline-offset: -1px;
+}
+.login__form input[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
 }

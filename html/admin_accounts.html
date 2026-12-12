@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Giao diện quản lý tài khoản người mua và người bán NovaMall.">
+  <title>Quản lý tài khoản · NovaMall Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../access/css/admin.css">
+  <script src="../access/js/admin_auth.js"></script>
+  <script src="../access/js/admin_layout.js" defer></script>
+  <script src="../access/js/admin_ui.js" defer></script>
+</head>
+<body class="admin-body" data-admin-page="accounts">
+  <a class="skip-link" href="#mainContent">Đến nội dung chính</a>
+  <aside id="adminSidebar" class="admin-sidebar"></aside>
+  <div class="admin-shell">
+    <header id="adminHeader" class="admin-header"></header>
+    <main id="mainContent" class="admin-main">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">QUẢN LÝ THÀNH VIÊN</p>
+          <h1>Quản lý tài khoản</h1>
+          <p class="subtitle">Theo dõi người mua và người bán trong cộng đồng NovaMall.</p>
+        </div>
+        <div class="heading-actions">
+          <button class="btn btn-secondary" type="button" data-export="accounts">
+            <svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>Xuất danh sách
+          </button>
+          <button class="btn btn-primary" type="button" data-preview="create-account" data-title="Thêm tài khoản">
+            <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Thêm tài khoản
+          </button>
+        </div>
+      </section>
+
+      <section class="stats-grid" aria-label="Thống kê trên danh sách mẫu">
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Tài khoản trong danh sách</span><span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg></span></div>
+          <div class="stat-value">10</div>
+          <p class="stat-trend positive"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>4 tài khoản mới <span class="text-muted">trong tuần</span></p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Người mua</span><span class="stat-icon green"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg></span></div>
+          <div class="stat-value">6</div>
+          <p class="stat-trend"><span class="text-muted">60% tổng số tài khoản</span></p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Người bán</span><span class="stat-icon purple"><svg class="icon" aria-hidden="true"><use href="#icon-store"></use></svg></span></div>
+          <div class="stat-value">4</div>
+          <p class="stat-trend"><span class="text-muted">40% tổng số tài khoản</span></p>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">Chờ xác minh</span><span class="stat-icon orange"><svg class="icon" aria-hidden="true"><use href="#icon-shield"></use></svg></span></div>
+          <div class="stat-value">2</div>
+          <p class="stat-trend"><span class="text-muted">Tài khoản người bán mới</span></p>
+        </article>
+      </section>
+
+      <section class="panel" data-table aria-labelledby="accountsTitle">
+        <div class="panel-heading">
+          <div><h2 class="panel-title" id="accountsTitle">Danh sách tài khoản <span class="tag">10 tài khoản</span></h2><p class="panel-subtitle">Thống kê trên danh sách mẫu · Thông tin thành viên, vai trò và trạng thái truy cập.</p></div>
+          <span class="status status-active">7 đang hoạt động</span>
+        </div>
+        <div class="tabs" role="group" aria-label="Lọc theo vai trò">
+          <button class="tab active" type="button" data-filter-role="all" aria-pressed="true">Tất cả tài khoản <span>10</span></button>
+          <button class="tab" type="button" data-filter-role="buyer" aria-pressed="false">Người mua <span>6</span></button>
+          <button class="tab" type="button" data-filter-role="seller" aria-pressed="false">Người bán <span>4</span></button>
+        </div>
+        <div class="toolbar">
+          <div class="search-field"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><input type="search" data-table-search placeholder="Tìm tên, email hoặc mã tài khoản..." aria-label="Tìm tài khoản"></div>
+          <select class="filter-select" data-table-status aria-label="Lọc trạng thái tài khoản">
+            <option value="">Tất cả trạng thái</option><option value="active">Đang hoạt động</option><option value="pending">Chờ xác minh</option><option value="inactive">Đã khóa</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead><tr><th scope="col">Tài khoản</th><th scope="col">Mã thành viên</th><th scope="col">Vai trò</th><th scope="col">Ngày tham gia</th><th scope="col">Trạng thái</th><th scope="col" class="text-right">Thao tác</th></tr></thead>
+            <tbody>
+              <tr data-role="buyer" data-status="active" data-search="Nguyễn Minh Anh minh.anh@gmail.com NM0001 người mua">
+                <td><div class="person-cell"><span class="avatar blue">MA</span><div><div class="cell-title">Nguyễn Minh Anh</div><div class="cell-subtitle">minh.anh@gmail.com</div></div></div></td><td class="mono">#NM0001</td><td><span class="tag">Người mua</span></td><td>05/12/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Nguyễn Minh Anh" data-detail="accounts" data-name="Nguyễn Minh Anh" data-id="NM0001" data-email="minh.anh@gmail.com" data-role-text="Người mua" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="seller" data-status="active" data-search="Trần Quốc Bảo quocbao@techzone.vn NM0002 người bán TechZone">
+                <td><div class="person-cell"><span class="avatar purple">QB</span><div><div class="cell-title">Trần Quốc Bảo</div><div class="cell-subtitle">quocbao@techzone.vn</div></div></div></td><td class="mono">#NM0002</td><td><span class="tag purple">Người bán</span></td><td>04/12/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Trần Quốc Bảo" data-detail="accounts" data-name="Trần Quốc Bảo" data-id="NM0002" data-email="quocbao@techzone.vn" data-role-text="Người bán" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="buyer" data-status="active" data-search="Lê Thảo Nguyên thaonguyen@gmail.com NM0003 người mua">
+                <td><div class="person-cell"><span class="avatar green">TN</span><div><div class="cell-title">Lê Thảo Nguyên</div><div class="cell-subtitle">thaonguyen@gmail.com</div></div></div></td><td class="mono">#NM0003</td><td><span class="tag">Người mua</span></td><td>02/12/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Lê Thảo Nguyên" data-detail="accounts" data-name="Lê Thảo Nguyên" data-id="NM0003" data-email="thaonguyen@gmail.com" data-role-text="Người mua" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="seller" data-status="pending" data-search="Phạm Hoàng Nam nam.pham@urban.vn NM0004 người bán Urban Style">
+                <td><div class="person-cell"><span class="avatar orange">HN</span><div><div class="cell-title">Phạm Hoàng Nam</div><div class="cell-subtitle">nam.pham@urban.vn</div></div></div></td><td class="mono">#NM0004</td><td><span class="tag purple">Người bán</span></td><td>01/12/2026</td><td><span class="status status-pending">Chờ xác minh</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Phạm Hoàng Nam" data-detail="accounts" data-name="Phạm Hoàng Nam" data-id="NM0004" data-email="nam.pham@urban.vn" data-role-text="Người bán" data-status-label="Chờ xác minh"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="buyer" data-status="active" data-search="Võ Ngọc Hân ngochan.vo@gmail.com NM0005 người mua">
+                <td><div class="person-cell"><span class="avatar purple">NH</span><div><div class="cell-title">Võ Ngọc Hân</div><div class="cell-subtitle">ngochan.vo@gmail.com</div></div></div></td><td class="mono">#NM0005</td><td><span class="tag">Người mua</span></td><td>28/11/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Võ Ngọc Hân" data-detail="accounts" data-name="Võ Ngọc Hân" data-id="NM0005" data-email="ngochan.vo@gmail.com" data-role-text="Người mua" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="seller" data-status="active" data-search="Bùi Đức Huy huy.bui@homeliving.vn NM0006 người bán Home Living">
+                <td><div class="person-cell"><span class="avatar blue">ĐH</span><div><div class="cell-title">Bùi Đức Huy</div><div class="cell-subtitle">huy.bui@homeliving.vn</div></div></div></td><td class="mono">#NM0006</td><td><span class="tag purple">Người bán</span></td><td>25/11/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Bùi Đức Huy" data-detail="accounts" data-name="Bùi Đức Huy" data-id="NM0006" data-email="huy.bui@homeliving.vn" data-role-text="Người bán" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="buyer" data-status="inactive" data-search="Đặng Phương Linh phuonglinh.d@gmail.com NM0007 người mua">
+                <td><div class="person-cell"><span class="avatar orange">PL</span><div><div class="cell-title">Đặng Phương Linh</div><div class="cell-subtitle">phuonglinh.d@gmail.com</div></div></div></td><td class="mono">#NM0007</td><td><span class="tag">Người mua</span></td><td>20/11/2026</td><td><span class="status status-inactive">Đã khóa</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Đặng Phương Linh" data-detail="accounts" data-name="Đặng Phương Linh" data-id="NM0007" data-email="phuonglinh.d@gmail.com" data-role-text="Người mua" data-status-label="Đã khóa"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="buyer" data-status="active" data-search="Hoàng Gia Khang giakhang.h@gmail.com NM0008 người mua">
+                <td><div class="person-cell"><span class="avatar green">GK</span><div><div class="cell-title">Hoàng Gia Khang</div><div class="cell-subtitle">giakhang.h@gmail.com</div></div></div></td><td class="mono">#NM0008</td><td><span class="tag">Người mua</span></td><td>18/11/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Hoàng Gia Khang" data-detail="accounts" data-name="Hoàng Gia Khang" data-id="NM0008" data-email="giakhang.h@gmail.com" data-role-text="Người mua" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="seller" data-status="pending" data-search="Đỗ Bảo Ngọc baongoc@bloom.vn NM0009 người bán Bloom Beauty">
+                <td><div class="person-cell"><span class="avatar purple">BN</span><div><div class="cell-title">Đỗ Bảo Ngọc</div><div class="cell-subtitle">baongoc@bloom.vn</div></div></div></td><td class="mono">#NM0009</td><td><span class="tag purple">Người bán</span></td><td>15/11/2026</td><td><span class="status status-pending">Chờ xác minh</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Đỗ Bảo Ngọc" data-detail="accounts" data-name="Đỗ Bảo Ngọc" data-id="NM0009" data-email="baongoc@bloom.vn" data-role-text="Người bán" data-status-label="Chờ xác minh"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+              <tr data-role="buyer" data-status="active" data-search="Nguyễn Tuấn Kiệt tuankiet.n@gmail.com NM0010 người mua">
+                <td><div class="person-cell"><span class="avatar blue">TK</span><div><div class="cell-title">Nguyễn Tuấn Kiệt</div><div class="cell-subtitle">tuankiet.n@gmail.com</div></div></div></td><td class="mono">#NM0010</td><td><span class="tag">Người mua</span></td><td>12/11/2026</td><td><span class="status status-active">Đang hoạt động</span></td><td><div class="row-actions"><button class="icon-btn" type="button" aria-label="Xem tài khoản Nguyễn Tuấn Kiệt" data-detail="accounts" data-name="Nguyễn Tuấn Kiệt" data-id="NM0010" data-email="tuankiet.n@gmail.com" data-role-text="Người mua" data-status-label="Đang hoạt động"><svg class="icon" aria-hidden="true"><use href="#icon-eye"></use></svg></button></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer"><span>Hiển thị <strong data-result-count>10</strong> / 10 tài khoản mẫu</span><nav class="pagination" aria-label="Phân trang tài khoản"><button class="page-btn" type="button" aria-label="Trang trước" disabled><svg class="icon" aria-hidden="true"><use href="#icon-chevron-left"></use></svg></button><button class="page-btn active" type="button" aria-current="page">1</button><button class="page-btn" type="button" aria-label="Trang tiếp theo" disabled><svg class="icon" aria-hidden="true"><use href="#icon-chevron-right"></use></svg></button></nav></div>
+      </section>
+    </main>
+    <footer class="admin-footer"><span>© 2026 NovaMall. Không gian quản trị.</span><span>Dữ liệu minh họa · Phiên bản 1.0</span></footer>
+  </div>
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+  <div id="adminToast" class="toast" role="status" hidden></div>
+</body>
+</html>

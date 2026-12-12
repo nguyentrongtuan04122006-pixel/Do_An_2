@@ -1,5 +1,5 @@
 import { escapeProductHtml, getProductList, PRODUCT_STORAGE_KEY } from "./product.js";
-import { findProductVariant, getAvailableStock, isValidStockSelection, validateStockItems } from "./inventory.js";
+import { findProductVariant, layTonKhoSanPhamDangChon, isValidStockSelection, validateStockItems } from "./inventory.js";
 import { getCheckoutBuyer, saveOrder } from "./order.js";
 import { applyVoucherCode, evaluateVoucher, findVoucherByCode, markVoucherUsed, takePendingVoucher } from "./voucher.js";
 
@@ -93,13 +93,13 @@ export function addToCart(newItem) {
         }
         return false;
     }
-
     try {
         const products = getProductList();
         validateStockItems(products, [newItem]);
         const cart = getCart();
         const product = products.find(item => String(item.id) === String(newItem.productId));
         const variant = findProductVariant(product, newItem);
+        //kiểm tra 2 sp trong giỏ hàng giống nhau ko
         const sameVariant = item => String(item.productId) === String(newItem.productId) &&
             isValidStockSelection(product, item) &&
             (findProductVariant(product, item)?.id || null) === (variant?.id || null);
@@ -153,6 +153,7 @@ export function updateQuantity(index, newQty) {
             const variant = product && findProductVariant(product, cart[index]);
             cart[index].quantity = Number(newQty);
             validateStockItems(products, [cart[index]]);
+            //Kiểm tra tổng số lượng cùng phân loại
             validateStockItems(products, cart.filter(item =>
                 String(item.productId) === String(cart[index].productId) &&
                 isValidStockSelection(product, item) &&
@@ -283,7 +284,7 @@ export function renderCartPage() {
     try { products = getProductList(); } catch (error) { console.error(error); }
     cart.forEach((item, index) => {
         const product = products.find(product => String(product.id) === String(item.productId));
-        const availableStock = product ? getAvailableStock(product, item) : 0;
+        const availableStock = product ? layTonKhoSanPhamDangChon(product, item) : 0;
         const stockMessage = availableStock === 0 ? "Hết hàng hoặc phân loại không còn bán" :
             Number(item.quantity) > availableStock ? `Chỉ còn ${availableStock} sản phẩm` : `Còn ${availableStock} sản phẩm`;
         const sId = item.shopId || "default";

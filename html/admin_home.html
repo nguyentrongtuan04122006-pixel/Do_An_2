@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101d35">
+  <title>Tổng quan quản trị · NovaMall</title>
+  <link rel="stylesheet" href="../access/css/admin.css">
+  <script src="../access/js/admin_auth.js"></script>
+  <script src="../access/js/admin_layout.js" defer></script>
+  <script src="../access/js/admin_ui.js" defer></script>
+</head>
+<body class="admin-body" data-admin-page="home">
+  <a class="skip-link" href="#mainContent">Đến nội dung chính</a>
+  <aside id="adminSidebar" class="admin-sidebar"></aside>
+  <div class="admin-shell">
+    <header id="adminHeader" class="admin-header"></header>
+    <main id="mainContent" class="admin-main">
+      <div class="page-heading">
+        <div><span class="eyebrow">MỌI KẾT NỐI. MỘT GÓC NHÌN.</span><h1>Tổng quan hệ thống<span style="color:#3265eb">.</span></h1><p>Chào mừng trở lại! Cùng nhìn lại hoạt động của NovaMall hôm nay.</p></div>
+        <div class="heading-actions"><span class="date-chip"><svg class="icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>01 – 31 Th12, 2026</span><a class="btn btn-primary" href="admin_reports.html"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>Xem báo cáo</a></div>
+      </div>
+
+      <section class="stats-grid" aria-label="Chỉ số tổng quan minh họa tháng 12">
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Tổng doanh thu</span><span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#icon-wallet"></use></svg></span></div><p class="stat-value">1,284<small>tỷ ₫</small></p><div class="stat-trend"><svg class="icon positive" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg><strong class="positive">18,6%</strong><span>so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Tổng đơn hàng</span><span class="stat-icon orange"><svg class="icon" aria-hidden="true"><use href="#icon-bag"></use></svg></span></div><p class="stat-value">8.549</p><div class="stat-trend"><svg class="icon positive" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg><strong class="positive">12,4%</strong><span>so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Tài khoản đăng ký</span><span class="stat-icon purple"><svg class="icon" aria-hidden="true"><use href="#icon-users"></use></svg></span></div><p class="stat-value">24.892</p><div class="stat-trend"><svg class="icon positive" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg><strong class="positive">8,2%</strong><span>so với tháng trước</span></div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-label">Shop đang hoạt động</span><span class="stat-icon green"><svg class="icon" aria-hidden="true"><use href="#icon-store"></use></svg></span></div><p class="stat-value">1.256</p><div class="stat-trend"><svg class="icon positive" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg><strong class="positive">6,8%</strong><span>so với tháng trước</span></div></article>
+      </section>
+
+      <div class="chart-grid">
+        <section class="panel chart-panel" aria-labelledby="revenueTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="revenueTitle">Tổng quan doanh thu</h2><p class="panel-subtitle">Theo dõi nhịp tăng trưởng của sàn</p></div><span class="sample-label">Tháng 12 / 2026</span></div>
+          <div class="chart-toolbar"><div class="chart-legend"><span><i class="legend-dot"></i>Tháng này</span><span><i class="legend-dot muted"></i>Tháng trước</span></div><span class="chart-unit">Đơn vị: triệu đồng</span></div>
+          <svg class="chart-svg" viewBox="0 0 660 250" role="img" aria-label="Biểu đồ doanh thu mẫu tháng 12 tăng từ 20 lên 62 triệu đồng mỗi ngày; so sánh với tháng trước">
+            <defs><linearGradient id="revenueArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#497af1" stop-opacity=".18"/><stop offset="100%" stop-color="#497af1" stop-opacity=".01"/></linearGradient></defs>
+            <g class="chart-gridline"><path d="M47 30H638M47 75H638M47 120H638M47 165H638M47 210H638"/></g>
+            <g><text x="17" y="34">80</text><text x="17" y="79">60</text><text x="17" y="124">40</text><text x="17" y="169">20</text><text x="24" y="214">0</text></g>
+            <path d="M47 176C65 176 74 169 89 173S119 192 139 180 165 140 188 154 214 184 238 171 263 140 286 145 311 159 336 147 360 122 386 134 409 157 436 137 461 105 485 116 510 142 534 119 560 94 583 109 612 104 638 91" fill="none" stroke="#cbd8ee" stroke-width="2" stroke-dasharray="5 5"/>
+            <path d="M47 165C65 167 78 151 96 158S121 165 141 142 164 119 187 130 212 159 236 137 260 100 285 107 309 132 333 109 357 77 382 90 406 104 432 78 456 44 480 59 505 87 530 66 555 28 580 43 609 56 638 47L638 210H47Z" fill="url(#revenueArea)"/>
+            <path d="M47 165C65 167 78 151 96 158S121 165 141 142 164 119 187 130 212 159 236 137 260 100 285 107 309 132 333 109 357 77 382 90 406 104 432 78 456 44 480 59 505 87 530 66 555 28 580 43 609 56 638 47" fill="none" stroke="#497af1" stroke-width="2.8" stroke-linecap="round"/>
+            <g><text x="40" y="238">01 Th12</text><text x="138" y="238">05 Th12</text><text x="236" y="238">10 Th12</text><text x="334" y="238">15 Th12</text><text x="432" y="238">20 Th12</text><text x="530" y="238">25 Th12</text><text x="605" y="238">31 Th12</text></g>
+          </svg>
+          <p class="chart-insight"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg>Doanh thu tăng <strong class="positive">18,6%</strong> so với cùng kỳ tháng trước.</p>
+        </section>
+        <section class="panel chart-panel" aria-labelledby="categoryTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="categoryTitle">Doanh thu theo ngành hàng</h2><p class="panel-subtitle">Tỷ trọng doanh thu tháng này</p></div></div>
+          <div class="donut-chart" role="img" aria-label="Công nghệ 38%, thời trang 27%, làm đẹp 20%, khác 15%"><div class="donut-center"><strong>1,284 tỷ</strong><span>Tổng doanh thu</span></div></div>
+          <div class="category-legend"><div class="category-legend-item"><i class="legend-dot"></i>Điện tử & Công nghệ<strong>38%</strong></div><div class="category-legend-item"><i class="legend-dot" style="background:#7da0f5"></i>Thời trang & Phụ kiện<strong>27%</strong></div><div class="category-legend-item"><i class="legend-dot" style="background:#a9bdf4"></i>Mỹ phẩm & Làm đẹp<strong>20%</strong></div><div class="category-legend-item"><i class="legend-dot" style="background:#e2e9fb"></i>Ngành hàng khác<strong>15%</strong></div></div>
+        </section>
+      </div>
+
+      <div class="bottom-grid">
+        <section class="panel" aria-labelledby="recentShopsTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="recentShopsTitle">Shop mới tham gia</h2><p class="panel-subtitle">Những thành viên mới của NovaMall</p></div><a href="admin_shops.html" class="btn btn-ghost">Xem tất cả<svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"></use></svg></a></div>
+          <div class="table-wrap"><table class="admin-table"><thead><tr><th>Gian hàng</th><th>Ngành hàng</th><th>Ngày tham gia</th><th>Trạng thái</th></tr></thead><tbody>
+            <tr><td><div class="person-cell"><span class="avatar purple">BB</span><div><span class="cell-title">Bloom Beauty</span><span class="cell-subtitle">Đỗ Bảo Ngọc</span></div></div></td><td>Làm đẹp</td><td>05/12/2026</td><td><span class="status status-pending">Chờ duyệt</span></td></tr>
+            <tr><td><div class="person-cell"><span class="avatar orange">US</span><div><span class="cell-title">Urban Style</span><span class="cell-subtitle">Phạm Hoàng Nam</span></div></div></td><td>Thời trang</td><td>04/12/2026</td><td><span class="status status-pending">Chờ duyệt</span></td></tr>
+            <tr><td><div class="person-cell"><span class="avatar blue">GH</span><div><span class="cell-title">Gadget Hub</span><span class="cell-subtitle">Trịnh Anh Dũng</span></div></div></td><td>Điện tử</td><td>10/11/2026</td><td><span class="status status-inactive">Tạm ngưng</span></td></tr>
+            <tr><td><div class="person-cell"><span class="avatar green">SV</span><div><span class="cell-title">Sportify Vietnam</span><span class="cell-subtitle">Phan Minh Tú</span></div></div></td><td>Thể thao</td><td>08/11/2026</td><td><span class="status status-active">Hoạt động</span></td></tr>
+          </tbody></table></div>
+          <div class="table-footer"><span>4 gian hàng mới nhất <span class="text-muted">· Dữ liệu minh họa</span></span><a class="dashboard-welcome" href="admin_shops.html">Khám phá cộng đồng<svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"></use></svg></a></div>
+        </section>
+        <section class="panel" aria-labelledby="activityTitle">
+          <div class="panel-heading"><div><h2 class="panel-title" id="activityTitle">Hoạt động gần đây</h2><p class="panel-subtitle">Một góc nhìn về nhịp vận hành</p></div><span class="sample-label">Mẫu</span></div>
+          <div class="activity-list">
+            <div class="activity-item"><span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#icon-store"></use></svg></span><div><p><strong>TechZone Official</strong> tham gia sàn</p><small>Gian hàng mới đã được phê duyệt</small></div><span class="activity-time">5 phút</span></div>
+            <div class="activity-item"><span class="stat-icon purple"><svg class="icon" aria-hidden="true"><use href="#icon-user-plus"></use></svg></span><div><p><strong>12 tài khoản</strong> đăng ký mới</p><small>Chào đón những kết nối mới</small></div><span class="activity-time">20 phút</span></div>
+            <div class="activity-item"><span class="stat-icon orange"><svg class="icon" aria-hidden="true"><use href="#icon-tag"></use></svg></span><div><p>Chiến dịch <strong>12.12 Siêu Sale</strong></p><small>Đã lên lịch cho ngày hội mua sắm</small></div><span class="activity-time">1 giờ</span></div>
+            <div class="activity-item"><span class="stat-icon green"><svg class="icon" aria-hidden="true"><use href="#icon-box"></use></svg></span><div><p><strong>128 sản phẩm</strong> được cập nhật</p><small>Danh mục ngày càng phong phú</small></div><span class="activity-time">2 giờ</span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="admin-footer"><span>© 2026 NovaMall. Không gian quản trị.</span><span class="footer-live"><span class="live-dot"></span>Dữ liệu minh họa · Tháng 12, 2026</span></footer>
+  </div>
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+  <div id="adminToast" class="toast" role="status" hidden></div>
+</body>
+</html>

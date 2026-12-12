@@ -1,7 +1,7 @@
 import { productList, getProductList, escapeProductHtml } from "../js/product.js";
 import { getShopList } from "./seller.js";
 import { addToCart, showAddToCartSuccessToast } from "./cart.js";
-import { findProductVariant, getAvailableStock, getProductVariants } from "./inventory.js";
+import { findProductVariant, layTonKhoSanPhamDangChon, getProductVariants } from "./inventory.js";
 
 const params = new URLSearchParams(window.location.search);
 const productId = Number(params.get("id"));
@@ -120,7 +120,6 @@ function renderOption() {
             <span>${escapeProductHtml(t.name)}</span>
         </button>`;
     }).join("");
-
     [colorContainer, typeContainer].forEach(list => {
         list.onclick = e => {
             const btn = e.target.closest(".option_item");
@@ -144,7 +143,7 @@ function renderOption() {
 
 /* ================= SỐ LƯỢNG ================= */
 function updateStockUi() {
-    const stock = getAvailableStock(product, selection);
+    const stock = layTonKhoSanPhamDangChon(product, selection);
     const input = document.getElementById("qty_input");
     const quantity = stock > 0 ? Math.min(stock, Math.max(1, Math.floor(Number(input.value)) || 1)) : 0;
     input.value = quantity;
@@ -280,7 +279,6 @@ function getActiveShop() {
 
 function renderShopInfo() {
     const shop = getActiveShop();
-
     const avatarEl = document.getElementById("shop_avatar");
     const nameEl = document.getElementById("shop_name");
     const badgeEl = document.getElementById("shop_badge");
@@ -478,7 +476,7 @@ function initCartActions() {
         const qtyInput = document.getElementById("qty_input");
         const qty = Number(qtyInput?.value || 0);
         if (!refreshInventory()) return null;
-        const stock = getAvailableStock(product, selection);
+        const stock = layTonKhoSanPhamDangChon(product, selection);
         if (!stock) {
             alert(product.status === "DANG_BAN" ? "Biến thể này đã hết hàng. Vui lòng chọn loại khác." : "Sản phẩm đã ngừng bán.");
             return null;

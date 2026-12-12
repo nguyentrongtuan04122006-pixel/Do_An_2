@@ -179,9 +179,14 @@
                 </div>
               </div>
               <div class="col-12">
-                <label class="form-label fw-semibold" for="productImage">Ảnh sản phẩm <span class="text-danger">*</span></label>
+                <label class="form-label fw-semibold" for="productImage">Ảnh đại diện <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" id="productImage" name="productImage" required maxlength="2000" placeholder="https://... hoặc ../access/picture/anh-san-pham.jpg" aria-describedby="productImageHelp">
-                <div class="form-text" id="productImageHelp">Nhập URL ảnh hoặc đường dẫn ảnh có sẵn trong dự án.</div>
+                <div class="form-text" id="productImageHelp">Nhập URL hoặc đường dẫn ảnh dùng trong danh sách sản phẩm và ở đầu thư viện ảnh.</div>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="productImages">Ảnh bổ sung</label>
+                <textarea class="form-control" id="productImages" name="productImages" rows="4" placeholder="../access/picture/anh-san-pham-2.jpg&#10;https://example.com/anh-san-pham-3.jpg" aria-describedby="productImagesHelp"></textarea>
+                <div class="form-text" id="productImagesHelp">Không bắt buộc. Mỗi dòng một URL hoặc đường dẫn ảnh. Tối đa 8 ảnh bổ sung; ảnh trùng được bỏ qua.</div>
               </div>
               <div class="col-12">
                 <label class="form-label fw-semibold" for="productVideo">Link video sản phẩm</label>

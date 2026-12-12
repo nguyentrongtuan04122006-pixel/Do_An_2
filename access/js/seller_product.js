@@ -1,7 +1,7 @@
 
 import { getProductList, saveProductList, getProductSku, isValidProductImage, isValidProductVideo, escapeProductHtml } from "./product.js";
 import { getShopList } from "./seller.js";
-import { getProductVariants, getVariantKey, withInventoryLock } from "./inventory.js";
+import { getVariantKey } from "./inventory.js";
 
 // Lưu thông tin người bán và sản phẩm
 let seller;
@@ -19,6 +19,7 @@ let specSequence = 0;
 const $ = id => document.getElementById(id);
 const LOW_STOCK_THRESHOLD = 10;
 const MAX_PRODUCT_SPECS = 30;
+const MAX_PRODUCT_IMAGES = 9;
 const automaticSpecLabels = new Set(["danh mục", "kho hàng", "gửi từ"]);
 const lowStockOnly = new URLSearchParams(window.location.search).get("status") === "canh_bao_kho";
 
@@ -84,6 +85,24 @@ function collectProductSpecs() {
         specs.push({ label, value });
     });
     return specs;
+}
+
+
+function collectProductImages(image) {
+    const additionalImages = $("productImages").value.split(/\r?\n/)
+        .map(value => value.trim()).filter(Boolean);
+    const images = [...new Set([image, ...additionalImages])];
+    if (images.length > MAX_PRODUCT_IMAGES) {
+        throw new Error("Mỗi sản phẩm có tối đa 8 ảnh bổ sung ngoài ảnh đại diện. Vui lòng xóa bớt ảnh.");
+    }
+    images.forEach((url, index) => {
+        if (url.length > 2000 || !isValidProductImage(url)) {
+            throw new Error(index === 0
+                ? "Đường dẫn ảnh đại diện không hợp lệ."
+                : `Đường dẫn ảnh bổ sung thứ ${index} không hợp lệ. Nhập URL HTTP/HTTPS hoặc đường dẫn ../access/picture/.`);
+        }
+    });
+    return images;
 }
 
 
@@ -283,7 +302,7 @@ function renderStockInputs() {
 
 function collectVariantStocks(options, latestProduct) {
     rememberVariantStocks();
-    const latestStocks = new Map(getProductVariants(latestProduct || { options: {}, stock: 0 }).map(item => [item.id, item.stock]));
+    const latestStocks = new Map((latestProduct?.variants || []).map(item => [item.id, item.stock]));
     const combinations = getVariantCombinations(options);
     const structureChanged = combinations.length !== originalVariantStocks.size || combinations.some(item => !originalVariantStocks.has(item.id));
     if (latestProduct && structureChanged && (latestProduct.stock !== openedProduct.stock ||
@@ -467,7 +486,7 @@ function openProductForm(id = null) {
     const product = products.find(item => item.id === id && isMyProduct(item));
     if (id !== null && !product) return notify("Không tìm thấy sản phẩm của gian hàng.", "danger");
     openedProduct = product || null;
-    const variants = product ? getProductVariants(product) : [];
+    const variants = product?.variants || [];
     variantStockDraft = new Map(variants.map(item => [item.id, String(item.stock)]));
     originalVariantStocks = new Map(variants.map(item => [item.id, item.stock]));
     hasVariantStocks = variants.length > 0;
@@ -484,6 +503,8 @@ function openProductForm(id = null) {
     $("productNewPrice").value = product ? product.newPrice : "";
     $("productStock").value = product ? product.stock : "";
     $("productImage").value = product ? product.image : "";
+    $("productImages").value = (product?.gallery?.images || [])
+        .filter(image => image !== product.image).join("\n");
     $("productVideo").value = product ? product.gallery?.video || "" : "";
     $("productDescription").value = typeof product?.description === "string" ? product.description : "";
     renderSpecInputs(product?.specs);
@@ -506,8 +527,7 @@ async function submitProduct(event) {
     $("btnSaveProduct").disabled = true;
     $("productFormError").hidden = true;
     try {
-        await withInventoryLock(() => {
-            const id = $("productId").value
+        const id = $("productId").value
                 ? Number($("productId").value)
                 : null;
 
@@ -536,16 +556,14 @@ async function submitProduct(event) {
                 throw new Error("Giá hoặc số lượng không hợp lệ. Tồn kho phải là số nguyên từ 0 trở lên.");
             }
 
-            if (!isValidProductImage(image)) {
-                throw new Error("Đường dẫn ảnh không hợp lệ.");
-            }
+            const images = collectProductImages(image);
 
             if (video && (video.length > 2000 || !isValidProductVideo(video))) {
                 throw new Error("Link video không hợp lệ. Nhập URL HTTP/HTTPS hoặc đường dẫn ../access/video/.");
             }
             $("productFormError").hidden = true;
 
-            // Đọc lại để không ghi đè kho hay sản phẩm khác sau một đơn mua ở tab khác.
+            // Đọc lại dữ liệu mới nhất trước khi lưu sản phẩm.
             products = getProductList();
             const oldProduct = products.find(item => item.id === id && isMyProduct(item));
             if (id && !oldProduct) throw new Error("Không tìm thấy sản phẩm của gian hàng.");
@@ -583,7 +601,7 @@ async function submitProduct(event) {
                 newPrice,
                 stock,
                 image,
-                gallery: { ...oldProduct?.gallery, video },
+                gallery: { ...oldProduct?.gallery, images, video },
                 description,
                 specs,
                 options,
@@ -609,8 +627,7 @@ async function submitProduct(event) {
                 id ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm."
             );
 
-            bootstrap.Modal.getOrCreateInstance($("productModal")).hide();
-        });
+        bootstrap.Modal.getOrCreateInstance($("productModal")).hide();
     } catch (error) {
         showFormError(error.message);
     } finally {
@@ -622,15 +639,13 @@ async function submitProduct(event) {
 // NGỪNG BÁN SẢN PHẨM
 async function deactivateProduct(id) {
     try {
-        await withInventoryLock(() => {
-            products = getProductList();
-             const newList = products.map(item =>
+        products = getProductList();
+        const newList = products.map(item =>
                 item.id === id && isMyProduct(item)
                     ? { ...item, status: "DA_AN" }
                     : item
             );
-            saveProducts(newList, "Đã ngừng bán sản phẩm.");
-        });
+        saveProducts(newList, "Đã ngừng bán sản phẩm.");
     } catch (error) {
         notify(error.message, "danger");
     }
@@ -640,16 +655,14 @@ async function deactivateProduct(id) {
 // KÍCH HOẠT LẠI SẢN PHẨM
 async function activateProduct(id) {
     try {
-        await withInventoryLock(() => {
-            products = getProductList();
-            const newList = products.map(item =>
+        products = getProductList();
+        const newList = products.map(item =>
                 item.id === id && isMyProduct(item)
                     ? { ...item, status: "DANG_BAN" }
                     : item
             );
 
-            saveProducts(newList, "Đã mở bán lại sản phẩm.");
-        });
+        saveProducts(newList, "Đã mở bán lại sản phẩm.");
     } catch (error) {
         notify(error.message, "danger");
     }
