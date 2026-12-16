@@ -33,14 +33,14 @@ export function removeVietnameseTones(str) {
 export function executeSearch(keyword) {
     const term = (keyword || "").trim();
     if (!term) return;
-
+   //ktra ng dùng ở trang nào (true/false)
     const isCatalog = window.location.pathname.includes("catalog_product.html");
     if (isCatalog) {
         // Cập nhật URL và chạy lọc ngay trên trang danh mục
         const url = new URL(window.location);
         url.searchParams.set("search", term);
         window.history.pushState({}, "", url);
-
+        //ktra hàm lọc sp có trên windown ko
         if (typeof window.applyCatalogSearch === "function") {
             window.applyCatalogSearch(term);
         } else {
@@ -84,8 +84,10 @@ export function initSearch() {
     }
 
     // 3. Sự kiện gõ tìm kiếm và hiển thị gợi ý
+    //Tạo biến lưu bộ hẹn giờ.
     let debounceTimer = null;
     searchInput.addEventListener("input", function () {
+        //Xóa bộ hẹn giờ cũ
         clearTimeout(debounceTimer);
         const query = this.value.trim();
 
@@ -93,7 +95,7 @@ export function initSearch() {
             if (suggestionsBox) suggestionsBox.style.display = "none";
             return;
         }
-
+        //chờ 200 mili s thì gọi render
         debounceTimer = setTimeout(() => {
             renderSuggestions(query, suggestionsBox);
         }, 200);
@@ -177,21 +179,21 @@ function renderSuggestions(query, container) {
                 Không có kết quả khớp với "${escapeProductHtml(query)}"
             </div>
             <a href="javascript:void(0)" class="search-suggestion-footer search-for-all">
-                Tìm kiếm với Google / Xem tất cả sản phẩm ›
+                 Xem tất cả sản phẩm ›
             </a>
         `;
         container.style.display = "block";
-
+        //lấy đường dẫn
         const footerLink = container.querySelector(".search-for-all");
         if (footerLink) {
             footerLink.onclick = () => {
                 container.style.display = "none";
                 executeSearch(query);
             };
-        }
+        }   
         return;
     }
-
+  
     const isHtmlDir = window.location.pathname.includes("/html/");
     const productDetailPrefix = isHtmlDir ? "CT_product.html?id=" : "html/CT_product.html?id=";
 

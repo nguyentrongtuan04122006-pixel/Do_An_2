@@ -83,7 +83,7 @@
   const header = document.getElementById('adminHeader');
   if (header) header.innerHTML = `
     <div class="header-left"><button type="button" class="icon-btn menu-toggle" id="adminMenuToggle" aria-label="Mở điều hướng" aria-expanded="false" aria-controls="adminSidebar">${icon('menu')}</button><div class="header-breadcrumb"><span>Không gian làm việc</span>${icon('chevron-right')}<strong>${title}</strong></div></div>
-    <div class="header-right"><form class="header-search" action="admin_accounts.html" role="search">${icon('search')}<input type="search" name="q" id="adminGlobalSearch" placeholder="Tìm kiếm tài khoản..." aria-label="Tìm kiếm tài khoản"><kbd>Ctrl K</kbd></form><button type="button" class="icon-btn notification-button" data-preview="Thông báo" title="Xem thông báo" aria-label="Xem thông báo">${icon('bell')}</button><span class="header-divider"></span><div class="header-profile"><span class="avatar">AD</span><div><strong>Quản trị viên</strong><small>Administrator</small></div></div></div>`;
+    <div class="header-right"><form class="header-search" action="admin_accounts.html" role="search">${icon('search')}<input type="search" name="q" id="adminGlobalSearch" placeholder="Tìm kiếm tài khoản..." aria-label="Tìm kiếm tài khoản">${page === "home" ? "" : "<kbd>Ctrl K</kbd>"}</form><button type="button" class="icon-btn notification-button" data-preview="Thông báo" title="Xem thông báo" aria-label="Xem thông báo">${icon('bell')}</button><span class="header-divider"></span><div class="header-profile"><span class="avatar">AD</span><div><strong>Quản trị viên</strong><small>Administrator</small></div></div></div>`;
   const toggle = document.getElementById('adminMenuToggle');
   const overlay = document.getElementById('sidebarOverlay');
   const closeSidebar = () => {
@@ -107,9 +107,9 @@
       closeSidebar();
       toggle?.focus();
     }
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      const search = document.getElementById('adminGlobalSearch');
-      if (search && getComputedStyle(search.closest('form')).display !== 'none') { event.preventDefault(); search.focus(); }
+    if (page !== "home" && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      const search = document.getElementById("adminGlobalSearch");
+      if (search && getComputedStyle(search.closest("form")).display !== "none") { event.preventDefault(); search.focus(); }
     }
   });
   const media = window.matchMedia('(min-width: 901px)');

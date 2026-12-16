@@ -365,7 +365,7 @@ export function renderCartPage() {
 function bindCartEvents() {
     // Nút xóa
     document.querySelectorAll(".btn-delete-item").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const index = Number(this.dataset.index);
             if (confirm("Bạn có chắc chắn muốn bỏ sản phẩm này khỏi giỏ hàng?")) {
                 removeFromCart(index);
@@ -376,7 +376,7 @@ function bindCartEvents() {
 
     // Nút giảm số lượng
     document.querySelectorAll(".btn-qty-minus").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const index = Number(this.dataset.index);
             const cart = getCart();
             if (cart[index]) {
@@ -394,7 +394,7 @@ function bindCartEvents() {
 
     // Nút tăng số lượng
     document.querySelectorAll(".btn-qty-plus").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const index = Number(this.dataset.index);
             const cart = getCart();
             if (cart[index]) {
@@ -406,7 +406,7 @@ function bindCartEvents() {
 
     // Nhập số lượng trực tiếp
     document.querySelectorAll(".input-qty").forEach(input => {
-        input.addEventListener("change", function() {
+        input.addEventListener("change", function () {
             const index = Number(this.dataset.index);
             const val = Number(this.value);
             updateQuantity(index, val);
@@ -416,7 +416,7 @@ function bindCartEvents() {
 
     // Checkbox từng sản phẩm
     document.querySelectorAll(".item-checkbox").forEach(chk => {
-        chk.addEventListener("change", function() {
+        chk.addEventListener("change", function () {
             const index = Number(this.dataset.index);
             const cart = getCart();
             if (cart[index]) {
@@ -430,7 +430,7 @@ function bindCartEvents() {
     // Checkbox Chọn tất cả (dưới thanh thanh toán)
     const selectAllBottom = document.getElementById("all-bottom");
     if (selectAllBottom) {
-        selectAllBottom.onchange = function() {
+        selectAllBottom.onchange = function () {
             const checked = this.checked;
             const cart = getCart();
             cart.forEach(item => item.selected = checked);
@@ -452,8 +452,8 @@ function bindCartEvents() {
 function calculateCartTotal() {
     const cart = getCart();
     let totalSum = 0;
-    let selectedCount = 0;
-    let totalSave = 0;
+    let selectedCount = 0; //tổng số sp đc chọn
+    let totalSave = 0; // số tiền đc giảm
 
     cart.forEach(item => {
         if (item.selected !== false) {
@@ -465,11 +465,13 @@ function calculateCartTotal() {
             }
         }
     });
-
+    // tìm voucher nếu có 
     const voucherResult = appliedVoucherCode
         ? evaluateVoucher(findAppliedVoucher(), cart.filter(item => item.selected !== false))
         : null;
+    //lấy số tiền giảm đc từ voucher
     const discount = voucherResult && !voucherResult.error ? voucherResult.discount : 0;
+
     if (appliedVoucherCode && voucherResult && voucherResult.error) {
         setVoucherMessage(voucherResult.error, "error");
     } else if (appliedVoucherCode && voucherResult) {
@@ -479,6 +481,7 @@ function calculateCartTotal() {
     const buyButton = document.querySelector(".cart-buy");
     if (buyButton) {
         let stockError = "";
+        //ktra tồn kho trc khi đặt
         try {
             const selectedItems = cart.filter(item => item.selected !== false);
             if (selectedItems.length) validateStockItems(getProductList(), selectedItems);
@@ -525,14 +528,14 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-let checkoutDraft = null;
-let checkoutSubmitting = false;
-let appliedVoucherCode = "";
+let checkoutDraft = null; //Lưu dữ liệu tạm của đơn hàng trong quá trình chuẩn bị thanh toán
+let checkoutSubmitting = false; //Đánh dấu trạng thái đang gửi đơn thanh toán
+let appliedVoucherCode = ""; //	Lưu mã voucher hiện đang được áp dụng
 
 function findAppliedVoucher() {
     return appliedVoucherCode ? findVoucherByCode(appliedVoucherCode) : null;
 }
-
+//hiển thị thông báo khi thao tác vs voucher
 function setVoucherMessage(message, state = "") {
     const element = document.getElementById("cart_voucher_message");
     if (!element) return;
@@ -540,7 +543,7 @@ function setVoucherMessage(message, state = "") {
     element.classList.remove("success", "error");
     if (state) element.classList.add(state);
 }
-
+// tạo các sk voucher
 function initVoucherControls() {
     const applyButton = document.getElementById("cart_voucher_apply");
     const codeInput = document.getElementById("cart_voucher_code");
@@ -592,7 +595,7 @@ function applyVoucherFromInput() {
 function checkoutMoney(value) {
     return Number(value).toLocaleString("vi-VN") + "₫";
 }
-
+// THANH TOÁN 
 function showCheckoutError(message) {
     const error = document.getElementById("checkout_error");
     error.textContent = message;
@@ -600,6 +603,7 @@ function showCheckoutError(message) {
 }
 
 function updateCheckoutPayment() {
+    //lấy phương thức thanh toán
     const method = document.getElementById("checkout_payment").value;
     const showQR = checkoutDraft && (method === "bank" || method === "card");
     document.getElementById("checkout_qr").hidden = !showQR;
@@ -610,8 +614,10 @@ function updateCheckoutPayment() {
 function initCheckout() {
     const form = document.getElementById("checkout_form");
     if (!form) return;
+    // sk gửi form
     form.addEventListener("submit", submitCheckout);
     document.getElementById("checkout_payment").addEventListener("change", updateCheckoutPayment);
+    // đóng cửa sổ thanh toán
     document.getElementById("checkout_modal").addEventListener("hidden.bs.modal", () => {
         checkoutDraft = null;
         updateCheckoutPayment();
@@ -639,23 +645,36 @@ export function handleCheckout() {
 
     try {
         validateStockItems(getProductList(), selectedItems);
+        //ktra giá và số lượng
         if (selectedItems.some(item => !Number.isFinite(Number(item.price)) || Number(item.price) < 0 ||
             !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
             throw new Error("Thông tin giá hoặc số lượng sản phẩm không hợp lệ. Vui lòng kiểm tra lại giỏ hàng.");
         }
         const buyer = getCheckoutBuyer();
+        // tính tổng tiền
         const subtotal = selectedItems.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
         if (!Number.isFinite(subtotal) || subtotal <= 0) {
             throw new Error("Thông tin giá hoặc số lượng sản phẩm không hợp lệ. Vui lòng kiểm tra lại giỏ hàng.");
         }
+        //nhập mã thì gọi evaluateVoucher chưa thì null
         const voucherResult = appliedVoucherCode
             ? evaluateVoucher(findAppliedVoucher(), selectedItems)
             : null;
         const discount = voucherResult && !voucherResult.error ? voucherResult.discount : 0;
         if (voucherResult && voucherResult.error) setVoucherMessage(voucherResult.error, "error");
+        // tính tổng tiền sau khi giảm giá
         const total = Math.max(0, subtotal - discount);
         const voucher = discount ? voucherResult.voucher : null;
-        checkoutDraft = { cartKey: getCartStorageKey(), cartSnapshot: JSON.stringify(cart), selectedItems, subtotal, discount, total, voucher };
+        // lưu tt thanh toán tạm thời
+        checkoutDraft = { 
+            cartKey: getCartStorageKey(),
+            cartSnapshot: JSON.stringify(cart), 
+            selectedItems, 
+            subtotal, 
+            discount, 
+            total, 
+            voucher 
+        };
         const form = document.getElementById("checkout_form");
         form.reset();
         showCheckoutError("");
@@ -695,9 +714,11 @@ async function submitCheckout(event) {
     event.preventDefault();
     if (checkoutSubmitting || !checkoutDraft) return;
     const form = document.getElementById("checkout_form");
+    //kiểm tra các trường có đáp ứng những điều kiện HTML đã khai báo hay không
     if (!form.reportValidity()) return;
     showCheckoutError("");
     const button = document.getElementById("checkout_submit");
+    // đánh dấu đang xử lý đơn hàng
     checkoutSubmitting = true;
     button.disabled = true;
     try {
@@ -715,6 +736,7 @@ async function submitCheckout(event) {
                 throw new Error(voucherResult.error || "Voucher đã thay đổi. Vui lòng áp dụng lại mã trong giỏ hàng.");
             }
         }
+        // tạo thông tin ng đặt
         const checkout = {
             buyer: {
                 name: document.getElementById("checkout_name").value.trim(),
@@ -729,6 +751,7 @@ async function submitCheckout(event) {
             voucherShopId: checkoutDraft.voucher?.shopId || "",
             voucherSellerId: checkoutDraft.voucher?.sellerId || ""
         };
+        // lưu đơn hàng
         const order = await saveOrder(checkoutDraft.selectedItems, checkoutDraft.total, checkout);
         if (!order) throw new Error("Không thể đặt hàng. Vui lòng đăng nhập và thử lại.");
         if (checkout.voucherCode) {

@@ -1,17 +1,18 @@
 ﻿import { cancelSellerVoucher, createSellerVoucher, getCurrentSeller, getVouchers, getVoucherState, updateSellerVoucher } from "./voucher.js";
 
-const list = document.getElementById("seller-voucher-list");
-const modal = document.getElementById("voucher-modal");
-const form = document.getElementById("seller-voucher-form");
+const list = document.getElementById("seller-voucher-list"); //	Khu vực hiển thị danh sách voucher
+const modal = document.getElementById("voucher-modal"); //Hộp thoại tạo/sửa voucher
+const form = document.getElementById("seller-voucher-form");//Biểu mẫu nhập thông tin voucher
 const search = document.getElementById("voucher-search");
-const statusFilter = document.getElementById("voucher-status-filter");
+const statusFilter = document.getElementById("voucher-status-filter"); //Bộ lọc trạng thái voucher
 const errorBox = document.getElementById("voucher-form-error");
-const searchForm = document.getElementById("voucher-search-form");
-const clearSearch = document.getElementById("clear-voucher-search");
+const searchForm = document.getElementById("voucher-search-form"); //	Form tìm kiếm
+const clearSearch = document.getElementById("clear-voucher-search");//Nút xóa tìm kiếm
 const notice = document.getElementById("voucher-manager-notice");
 const saveButton = document.getElementById("save-voucher-form");
-let editingVoucherId = null;
-let returnFocus = null;
+let editingVoucherId = null; //Lưu ID voucher đang được chỉnh sửa.
+let returnFocus = null; //Lưu phần tử đang được chọn trước khi mở hộp thoại.
+
 const dateInput = value => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 
 function escapeHtml(value) {
@@ -27,7 +28,7 @@ function sellerVouchers() {
     const sellerId = seller && String(seller.id || seller.account || seller.email);
     return sellerId ? getVouchers().filter(voucher => voucher.scope === "shop" && String(voucher.sellerId || "") === sellerId) : [];
 }
-
+//chuyển trạng thái voucher sang tiếng việt
 function statusLabel(voucher) {
     return ({ available: "Đang hoạt động", upcoming: "Sắp diễn ra", expired: "Đã hết hạn", "sold-out": "Đã phát hết", inactive: "Đã tạm dừng", cancelled: "Đã hủy" })[getVoucherState(voucher)] || "Không khả dụng";
 }
@@ -47,7 +48,9 @@ function normalizeSearch(value) {
 function render() {
     const vouchers = sellerVouchers();
     const activeCount = vouchers.filter(voucher => getVoucherState(voucher) === "available").length;
+    //tổng lượt phát hàng tất cả voucher 
     const issuedCount = vouchers.reduce((sum, voucher) => sum + Number(voucher.quantity || 0), 0);
+    //tổng lượt đã thu thập
     const collectedCount = vouchers.reduce((sum, voucher) => sum + Number(voucher.claimedCount || 0), 0);
     document.getElementById("voucher-manager-stats").innerHTML = `
       <article><span>Voucher đang chạy</span><strong>${activeCount}</strong></article>
@@ -55,13 +58,17 @@ function render() {
       <article><span>Đã được thu thập</span><strong>${collectedCount.toLocaleString("vi-VN")}</strong></article>`;
 
     const terms = normalizeSearch(search.value).split(" ").filter(Boolean);
+    // lấy trạng thái lọc
     const state = statusFilter.value;
     const filtered = vouchers.filter(voucher => {
+        //những thông tin đc phép tìm kiếm
         const fields = [voucher.code, voucher.title, voucher.description].map(normalizeSearch);
+        // tất cả từ khóa phải đc tìm thấy từ 1 trong các thông tin đc phép tìm kiếm
         const matchesText = terms.every(term => fields.some(field => field.includes(term)));
         const matchesState = state === "all" || getVoucherState(voucher) === state;
         return matchesText && matchesState;
     }).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    //nếu ô tìm kiếm rỗng và trạng thái là all thì vô hiệu hóa
     clearSearch.disabled = !search.value && state === "all";
     document.getElementById("voucher-result-count").textContent = `Hiển thị ${filtered.length.toLocaleString("vi-VN")} / ${vouchers.length.toLocaleString("vi-VN")} voucher`;
     document.getElementById("open-voucher-form").disabled = !getCurrentSeller();
@@ -99,19 +106,20 @@ function render() {
         </tr>`;
     }).join("")}</tbody></table></div>`;
 }
-
+//điều chỉnh các ô nhập liệu dựa trên loại giảm giá mà người bán chọn.
 function updateDiscountControls() {
     const percent = form.elements.discountType.value === "percent";
     form.elements.maxDiscount.disabled = !percent;
     form.elements.discountValue.max = percent ? "100" : String(Number.MAX_SAFE_INTEGER);
 }
-
+//hàm mở biểu mẫu tạo mới hoặc chỉnh sửa voucher.
 function openModal(voucherId = null) {
     const voucher = voucherId === null ? null : sellerVouchers().find(item => item.id === voucherId);
     if (voucherId !== null && (!voucher || getVoucherState(voucher) === "cancelled")) {
         return notify("Voucher không còn khả dụng để chỉnh sửa. Vui lòng tra cứu lại.", true);
     }
     editingVoucherId = voucher ? voucher.id : null;
+    //Lưu phần tử HTML đang được chọn trước khi mở modal.
     returnFocus = document.activeElement;
     form.reset();
     saveButton.disabled = false;
@@ -122,15 +130,19 @@ function openModal(voucherId = null) {
         : "Voucher sẽ xuất hiện trong kho để khách hàng thu thập.";
     saveButton.textContent = voucher ? "Lưu thay đổi" : "Lưu voucher";
     const claimed = Number(voucher?.claimedCount || 0);
+      // thiết lập gtri nhỏ nhất đc phép nhập vào ô số lượng phát hành
     form.elements.quantity.min = Math.max(1, claimed);
+  
     const quantityHelp = document.getElementById("voucher-quantity-help");
     quantityHelp.hidden = !voucher;
     quantityHelp.textContent = voucher ? `Đã thu thập ${claimed.toLocaleString("vi-VN")} lượt. Số lượt phát hành không được thấp hơn số này.` : "";
     if (voucher) {
+        //Nó duyệt qua danh sách tên các trường trong form và lấy dữ liệu tương ứng từ voucher để đưa vào ô nhập.
         ["title", "code", "discountType", "discountValue", "minOrder", "maxDiscount", "quantity", "startDate", "endDate", "description"].forEach(name => {
             form.elements[name].value = voucher[name] ?? "";
         });
     } else {
+        //tạo mới
         const today = new Date();
         form.elements.startDate.value = dateInput(today);
         const end = new Date(today);
@@ -138,6 +150,7 @@ function openModal(voucherId = null) {
         form.elements.endDate.value = dateInput(end);
     }
     updateDiscountControls();
+    //hiển thị hộp thoại
     modal.hidden = false;
     document.body.classList.add("voucher-modal-open");
     document.querySelector(".seller-layout").inert = true;
@@ -167,12 +180,14 @@ document.getElementById("open-voucher-form").addEventListener("click", () => ope
 list.addEventListener("click", event => {
     if (event.target.closest("[data-open-form]")) return openModal();
     if (event.target.closest("[data-clear-search]")) return resetSearch();
+    //xác định nút thao tác vs voucher
     const button = event.target.closest("[data-edit-voucher], [data-toggle-voucher], [data-cancel-voucher]");
     if (!button) return;
     try {
         const id = button.dataset.editVoucher ?? button.dataset.toggleVoucher ?? button.dataset.cancelVoucher;
         const voucher = sellerVouchers().find(item => item.id === id);
         if (!voucher) throw new Error("Không tìm thấy voucher thuộc gian hàng của bạn.");
+        //ktra nút có chứa thuộc tính đc chỉ định ko
         if (button.hasAttribute("data-edit-voucher")) return openModal(voucher.id);
         if (button.hasAttribute("data-cancel-voucher")) {
             if (!window.confirm(`Hủy voucher ${voucher.code}? Khách hàng sẽ không thể thu thập hoặc sử dụng mã này. Voucher đã hủy không thể bật lại.`)) return;
@@ -210,9 +225,11 @@ document.addEventListener("keydown", event => {
         const controls = [...modal.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)")];
         const first = controls[0];
         const last = controls[controls.length - 1];
+        //hấn Shift + Tab khi đang ở phần tử đầu tiên thì chuyển con trỏ về phần tử cuối cùng.
         if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
             last.focus();
+            //Tab khi đang ở phần tử cuối cùng thì chuyển con trỏ về phần tử đầu tiên.
         } else if (!event.shiftKey && document.activeElement === last) {
             event.preventDefault();
             first.focus();
@@ -226,7 +243,9 @@ form.addEventListener("submit", event => {
     saveButton.disabled = true;
     errorBox.hidden = true;
     try {
+        //lấy dữ liệu theo từng cặp và giá trị r chuyển về ob
         const data = Object.fromEntries(new FormData(form).entries());
+        //xác định tạo mới hay sửa
         const editing = editingVoucherId !== null;
         const voucher = editing ? updateSellerVoucher(editingVoucherId, data) : createSellerVoucher(data);
         render();

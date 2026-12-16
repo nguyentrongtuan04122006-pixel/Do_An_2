@@ -63,7 +63,7 @@ export function validateStockItems(products, items) {
         const product = productsById.get(String(item.productId));
         if (!product || product.status !== "DANG_BAN") {
             throw new Error(`Sản phẩm ${item.name || "đã chọn"} không còn được bán.`);
-        }z
+        }
         const quantity = Number(item.quantity);
         if (!Number.isSafeInteger(quantity) || quantity <= 0) {
             throw new Error("Số lượng mua phải là số nguyên lớn hơn 0.");

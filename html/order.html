@@ -80,6 +80,7 @@
         const button = event.target.closest("[data-cancel-order], [data-receive-order]");
         if (!button || button.disabled || updatingOrder) return;
         const receiving = button.hasAttribute("data-receive-order");
+        // nếu true lấy mã đơn từ recieveOrder flase thì lấy từ cancelOrder
         const orderId = receiving ? button.dataset.receiveOrder : button.dataset.cancelOrder;
         const message = receiving
             ? "Bạn xác nhận đã nhận được hàng của đơn " + orderId + "?"

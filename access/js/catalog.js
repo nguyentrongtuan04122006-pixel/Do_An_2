@@ -389,7 +389,7 @@ function setupFilterPopup() {
 
 function applyCatalogSearch(keyword) {
     currentKeyword = String(keyword ?? new URLSearchParams(window.location.search).get("search") ?? "").trim();
-    currentPage = 1;
+    currentPage = 1;renderPage
     renderPage();
 }
 

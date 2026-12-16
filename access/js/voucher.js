@@ -1,7 +1,7 @@
 import { getShopList } from "./seller.js";
 
 const VOUCHER_STORAGE_KEY = "nova_vouchers";
-const PENDING_VOUCHER_KEY = "nova_pending_voucher";
+const PENDING_VOUCHER_KEY = "nova_pending_voucher"; //tên key lưu voucher đang xử lý
 
 function readJson(key, fallback) {
     try {
@@ -18,6 +18,7 @@ function currentDateString() {
 }
 
 function makeDemoVouchers() {
+    //ds voucher mẫu
     const today = currentDateString();
     return [
         { id: "demo-nova-10", code: "NOVA10", title: "Ưu đãi thành viên", description: "Giảm 10% cho đơn hàng từ 200.000₫", discountType: "percent", discountValue: 10, maxDiscount: 70000, minOrder: 200000, quantity: 500, claimedCount: 0, startDate: today, endDate: "2026-12-31", scope: "platform", active: true, createdAt: Date.now() },
@@ -62,32 +63,37 @@ function claimsStorageKey(user = getCurrentVoucherUser()) {
     const id = userId(user);
     return id ? `nova_voucher_claims_${id}` : null;
 }
-
+// lấy ds voucher ng dùng đã thu thập
 export function getVoucherClaims(user = getCurrentVoucherUser()) {
     const key = claimsStorageKey(user);
     return key ? readJson(key, []) : [];
 }
-
+// lưu ds voucher đã thu thập
 function saveVoucherClaims(claims, user = getCurrentVoucherUser()) {
     const key = claimsStorageKey(user);
     if (!key) throw new Error("Vui lòng đăng nhập để lưu voucher.");
     localStorage.setItem(key, JSON.stringify(claims));
 }
-
+//ktra ng dùng đã thu thập voucher cụ thể nào chưa
 export function getVoucherClaim(voucherId, user = getCurrentVoucherUser()) {
     return getVoucherClaims(user).find(claim => claim.voucherId === voucherId) || null;
 }
-
+//ktra trạng thái voucher
 export function getVoucherState(voucher) {
     const today = currentDateString();
+    // nếu trạng thái bị hủy khác null thì đã bị hủy
     if (voucher.cancelledAt != null) return "cancelled";
+    // chưa đc kích hoạt
     if (!voucher.active) return "inactive";
+    // sắp ra mắt
     if (today < voucher.startDate) return "upcoming";
+    //hết hạn
     if (today > voucher.endDate) return "expired";
+    // hết hàng
     if (Number(voucher.claimedCount) >= Number(voucher.quantity)) return "sold-out";
     return "available";
 }
-
+//thu thập voucher
 export function collectVoucher(voucherId) {
     const user = getCurrentVoucherUser();
     if (!userId(user)) throw new Error("Vui lòng đăng nhập để thu thập voucher.");
@@ -107,15 +113,16 @@ export function collectVoucher(voucherId) {
     saveVoucherClaims(claims, user);
     return { alreadyCollected: false, voucher };
 }
-
+//tìm voucher 
 export function findVoucherByCode(code) {
     const normalized = String(code || "").trim().toUpperCase();
     return getVouchers().find(voucher => voucher.code.toUpperCase() === normalized) || null;
 }
-
+//ktra xem áp dụng đc voucher ko
 export function evaluateVoucher(voucher, items, user = getCurrentVoucherUser()) {
     if (!userId(user)) return { error: "Vui lòng đăng nhập để áp dụng voucher." };
     if (!voucher) return { error: "Mã voucher không hợp lệ hoặc đã hết hạn." };
+    //ktra ng mua đã thu thập voucher chưa
     const claim = getVoucherClaim(voucher.id, user);
     const voucherState = getVoucherState(voucher);
     if (["cancelled", "inactive", "upcoming", "expired"].includes(voucherState)
@@ -125,6 +132,7 @@ export function evaluateVoucher(voucher, items, user = getCurrentVoucherUser()) 
     if (claim && claim.usedAt) return { error: "Voucher này đã được sử dụng." };
 
     const selectedItems = (items || []).filter(item => item.selected !== false);
+    //nếu là voucher của shop thì chỉ có sp của shop dùng đc, nếu là của sàn thì sp nào cx dùng đc
     const eligibleItems = voucher.scope === "shop"
         ? selectedItems.filter(item => (voucher.shopId && String(item.shopId) === String(voucher.shopId))
             || (voucher.sellerId && String(item.sellerId) === String(voucher.sellerId)))
@@ -142,13 +150,15 @@ export function evaluateVoucher(voucher, items, user = getCurrentVoucherUser()) 
         discount = Math.min(discount, Number(voucher.maxDiscount));
     }
     discount = Math.max(0, Math.min(discount, eligibleSubtotal));
+    //thông tin voucher,thông tin ng mua, tổng tiền, số tiền giảm
     return { voucher, claim, eligibleSubtotal, discount };
 }
-
+//áp dụng voucher = mã
 export function applyVoucherCode(code, items) {
     const voucher = findVoucherByCode(code);
     const result = evaluateVoucher(voucher, items);
     if (result.error) return result;
+    //nếu chưa thu thập thì tự động thu thập
     if (!result.claim) {
         try {
             collectVoucher(voucher.id);
@@ -158,7 +168,7 @@ export function applyVoucherCode(code, items) {
     }
     return evaluateVoucher(voucher, items);
 }
-
+//đánh đấu voucher đã đc sd
 export function markVoucherUsed(code) {
     const voucher = findVoucherByCode(code);
     const user = getCurrentVoucherUser();
@@ -169,7 +179,7 @@ export function markVoucherUsed(code) {
     claim.usedAt = Date.now();
     saveVoucherClaims(claims, user);
 }
-
+//lưu mã vào local để xử lý
 export function setPendingVoucher(code) {
     localStorage.setItem(PENDING_VOUCHER_KEY, String(code || "").trim().toUpperCase());
 }
@@ -179,7 +189,7 @@ export function takePendingVoucher() {
     localStorage.removeItem(PENDING_VOUCHER_KEY);
     return code;
 }
-
+//ds thuộc tính voucher của ng bán
 const sellerVoucherFields = ["code", "title", "description", "discountType", "discountValue", "maxDiscount", "minOrder", "quantity", "startDate", "endDate"];
 
 function isValidVoucherDate(value) {
@@ -187,7 +197,11 @@ function isValidVoucherDate(value) {
     const date = new Date(`${value}T00:00:00Z`);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
-
+// ktra dữ liệu voucher trc khi tạo sửa xóa
+/*- data: Thông tin voucher lấy từ form giao diện.
+- vouchers: Danh sách voucher hiện có trong LocalStorage.
+- voucherId = null: ID voucher đang chỉnh sửa. Nếu tạo mới thì mặc định là null.
+- claimedCount = 0: Số lượt voucher đã được người mua thu thập.*/
 function validateSellerVoucher(data, vouchers, voucherId = null, claimedCount = 0) {
     const code = String(data.code || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{4,20}$/.test(code)) throw new Error("Mã voucher gồm 4–20 ký tự chữ, số, _ hoặc -.");
@@ -228,7 +242,7 @@ function sellerVoucherContext() {
     if (!sellerId) throw new Error("Vui lòng đăng nhập tài khoản người bán.");
     return { seller, sellerId: String(sellerId) };
 }
-
+//Tìm voucher và đảm bảo voucher đó thuộc đúng người bán đang đăng nhập.
 function findSellerVoucher(vouchers, voucherId) {
     const { sellerId } = sellerVoucherContext();
     const voucher = vouchers.find(item => String(item.id) === String(voucherId)
@@ -265,10 +279,12 @@ export function updateSellerVoucher(voucherId, updates) {
     const vouchers = getVouchers();
     const voucher = findSellerVoucher(vouchers, voucherId);
     if (getVoucherState(voucher) === "cancelled") throw new Error("Voucher đã hủy không thể chỉnh sửa hoặc bật lại.");
+    //lọc những trường đc phép sửa fromEntries chuyển từ cặp khóa về ob 
     const editable = Object.fromEntries(sellerVoucherFields.filter(field => Object.hasOwn(updates, field))
         .map(field => [field, updates[field]]));
     const details = validateSellerVoucher({ ...voucher, ...editable }, vouchers, voucher.id, Number(voucher.claimedCount || 0));
     if (Object.hasOwn(updates, "active") && typeof updates.active !== "boolean") throw new Error("Trạng thái hoạt động của voucher không hợp lệ.");
+    //tạo ob để lưu thông tin voucher
     const updated = { ...voucher, ...details, ...(Object.hasOwn(updates, "active") ? { active: updates.active } : {}) };
     saveVouchers(vouchers.map(item => item === voucher ? updated : item));
     return updated;
