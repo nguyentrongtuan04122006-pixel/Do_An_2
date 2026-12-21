@@ -4,6 +4,7 @@ import { getShopList } from "./seller.js";
 
 const PAGE_SIZE = 12;
 const maxProductPrice = productList.reduce((max, product) => Math.max(max, Number(product.newPrice) || 0), 0);
+//ceil: làm tròn lên chia 1 triệu r làm tròn lên và nhân lại vs 1 triệu
 const CATALOG_MAX_PRICE = Math.max(30000000, Math.ceil(maxProductPrice / 1000000) * 1000000);
 const container = document.getElementById("product");
 const pagination = document.querySelector(".pagination");
@@ -12,8 +13,10 @@ const resultCount = document.getElementById("catalog-result-count");
 const mainFilter = document.querySelector(".body_left");
 let activePanel = mainFilter;
 let currentPage = 1;
+//từ khóa tìm kiếm lấy từ url
 let currentKeyword = new URLSearchParams(window.location.search).get("search")?.trim() || "";
 let selectedRating = 0;
+//chế độ sắp xếp sp
 let sortMode = "popular";
 
 const shops = (() => {
@@ -24,13 +27,13 @@ const shops = (() => {
         return [];
     }
 })();
-
+//ưu trạng thái các điều kiện lọc sản phẩm hiện tại.
 const filterState = {
-    categories: [],
-    locations: [],
+    categories: [], // ds danh mục đc chọn
+    locations: [], // ds khu vực đc chọn
     minPrice: 0,
     maxPrice: CATALOG_MAX_PRICE,
-    rating: 0
+    rating: 0 //đánh giá
 };
 
 function normalize(value) {
@@ -46,7 +49,7 @@ function getProductLocation(product) {
     return product.location || product.city || product.warehouse?.city
         || shop?.warehouse?.city || shop?.city || shop?.location || shop?.warehouse?.address || "";
 }
-
+//Kiểm tra sản phẩm có thuộc Global Mall (hàng quốc tế) hay không.
 function isGlobalMallProduct(product) {
     const shop = getShop(product);
     const marker = [product.marketplace, product.region, product.origin, product.shopName, shop?.marketplace, shop?.region, shop?.country, shop?.name]
@@ -67,7 +70,7 @@ function matchesLocation(product, location) {
     }
     return productLocation.includes(requested);
 }
-
+//Lấy các thanh trượt giá và xác định thanh nào dùng để chọn giá thấp nhất, thanh nào dùng để chọn giá cao nhất.
 function rangeInputs(panel) {
     const inputs = [...panel.querySelectorAll(".body_price-range")];
     inputs.forEach((input, index) => {
@@ -84,14 +87,19 @@ function updatePriceDisplay(panel) {
     inputs.forEach(input => { input.max = String(CATALOG_MAX_PRICE); });
     if (Number(maxInput.value) === 30000000) maxInput.value = String(CATALOG_MAX_PRICE);
     if (Number(minInput.value) > Number(maxInput.value)) {
+        //document.activeElement là phần tử đang được focus.
         if (document.activeElement === minInput) maxInput.value = minInput.value;
         else minInput.value = maxInput.value;
     }
+    //lấy ô hiện giá
     const labels = panel.querySelectorAll(".body_price-value");
-    if (labels[0]) labels[0].textContent = Number(minInput.value).toLocaleString("vi-VN");
-    if (labels[1]) labels[1].textContent = Number(maxInput.value).toLocaleString("vi-VN");
+    if (labels[0])
+         labels[0].textContent = Number(minInput.value).toLocaleString("vi-VN");
+    if (labels[1])
+         labels[1].textContent = Number(maxInput.value).toLocaleString("vi-VN");
 
     const max = Number(maxInput.max) || CATALOG_MAX_PRICE;
+    //thanh màu khoảng giá ở giữa
     const progress = panel.querySelector(".body_price-progress");
     if (progress && max > 0) {
         const minPercent = Number(minInput.value) / max * 100;
@@ -100,18 +108,20 @@ function updatePriceDisplay(panel) {
         progress.style.right = `${100 - maxPercent}%`;
     }
 }
-
+//Cập nhật trạng thái giao diện của các mức đánh giá sao.
 function setRating(panel, value) {
     panel.querySelectorAll(".body-rating__item[data-rating-min]").forEach(item => {
         const selected = Number(item.dataset.ratingMin) === value;
         item.classList.toggle("is-selected", selected);
+        //gắn trạng thái đc chọn
         item.setAttribute("aria-pressed", String(selected));
     });
 }
-
+//khởi tạo các chức năng trong bảng bộ lọc sản phẩm.
 function prepareFilterPanel(panel) {
     if (!panel) return;
     panel.querySelectorAll(".body-rating__item[data-rating-min]").forEach(item => {
+        //cho phép hoạt động như nút bấm
         item.setAttribute("role", "button");
         item.setAttribute("tabindex", "0");
         item.addEventListener("click", () => {
@@ -128,7 +138,7 @@ function prepareFilterPanel(panel) {
     });
     rangeInputs(panel).forEach(input => input.addEventListener("input", () => updatePriceDisplay(panel)));
     updatePriceDisplay(panel);
-
+    // xóa bộ lọc
     if (!panel.querySelector(".catalog-clear-filters")) {
         const applyButton = panel.querySelector(".apply");
         if (applyButton) {
@@ -139,7 +149,7 @@ function prepareFilterPanel(panel) {
             applyButton.insertAdjacentElement("beforebegin", clearButton);
         }
     }
-
+    //sk click trên bộ lọc
     panel.addEventListener("click", event => {
         if (event.target.closest(".apply")) {
             applyPanelFilters(panel);
@@ -148,14 +158,16 @@ function prepareFilterPanel(panel) {
         }
     });
 }
-
+//source:bảng nguồn,target bảng copy
 function copyPanelValues(source, target) {
     if (!source || !target) return;
     for (const attribute of ["data-catalog-category", "data-catalog-location"]) {
+        //lấy ra các check box của bảng nguồn và copy
         const sourceInputs = [...source.querySelectorAll(`input[${attribute}]`)];
         const targetInputs = [...target.querySelectorAll(`input[${attribute}]`)];
         for (const targetInput of targetInputs) {
             const sourceInput = sourceInputs.find(input => input.getAttribute(attribute) === targetInput.getAttribute(attribute));
+            //tìm thấy thì sao chép trạng thái
             if (sourceInput) targetInput.checked = sourceInput.checked;
         }
     }
@@ -167,7 +179,7 @@ function copyPanelValues(source, target) {
     setRating(target, selectedRating);
     updatePriceDisplay(target);
 }
-
+//đọc các dk lọc ng dùng chọn
 function readPanelFilters(panel) {
     const categories = [...panel.querySelectorAll("input[data-catalog-category]:checked")]
         .map(input => input.dataset.catalogCategory);
@@ -182,7 +194,7 @@ function readPanelFilters(panel) {
         maxPrice: Number(maxInput?.value || CATALOG_MAX_PRICE)
     };
 }
-
+//áp dụng điều kiện lọc
 function applyPanelFilters(panel) {
     filterState.categories = readPanelFilters(panel).categories;
     filterState.locations = readPanelFilters(panel).locations;
@@ -207,7 +219,7 @@ function clearPanelFilters(panel) {
     updatePriceDisplay(panel);
     applyPanelFilters(panel);
 }
-
+//ktra sp đáp ứng dk hay ko
 function matchesFilters(product) {
     if (filterState.categories.length) {
         const category = normalize(product.category || "");
@@ -221,6 +233,7 @@ function matchesFilters(product) {
 }
 
 function compareProducts(first, second) {
+    //thấp đứng trước
     if (sortMode === "price-asc") return Number(first.newPrice) - Number(second.newPrice);
     if (sortMode === "price-desc") return Number(second.newPrice) - Number(first.newPrice);
     if (sortMode === "newest") {
@@ -255,15 +268,17 @@ function renderPagination(pageCount) {
 function renderEmptyState() {
     if (!container) return;
     container.innerHTML = `
-      <div class="col-12 catalog-empty-state">
-        <span class="material-symbols-outlined">search_off</span>
-        <h2>Không tìm thấy sản phẩm phù hợp</h2>
-        <p>Thử đổi từ khóa hoặc nới bộ lọc giá, danh mục và đánh giá.</p>
-        <button type="button" class="catalog-empty-reset">Xóa bộ lọc</button>
+      <div class="col-12">
+        <div class="catalog-empty-state">
+          <span class="material-symbols-outlined">search_off</span>
+          <h2>Không tìm thấy sản phẩm phù hợp</h2>
+          <p>Thử đổi từ khóa hoặc nới bộ lọc giá, danh mục và đánh giá.</p>
+          <button type="button" class="catalog-empty-reset">Xóa bộ lọc</button>
+        </div>
       </div>`;
     container.querySelector(".catalog-empty-reset")?.addEventListener("click", () => clearPanelFilters(activePanel || mainFilter));
 }
-
+//hiện thị thông báo kết quả tìm kiếm trên danh mục
 function updateSearchBanner(count) {
     if (!searchInfo) return;
     if (!currentKeyword) {
@@ -278,8 +293,11 @@ function updateSearchBanner(count) {
         <button type="button" class="catalog-clear-search">Xóa tìm kiếm</button>
       </div>`;
     searchInfo.querySelector(".catalog-clear-search")?.addEventListener("click", () => {
+        //lấy url hiện tại
         const url = new URL(window.location.href);
+        //xóa tham số search
         url.searchParams.delete("search");
+        //cập nhật lại url
         window.history.pushState({}, "", url);
         currentKeyword = "";
         currentPage = 1;
@@ -293,6 +311,7 @@ function renderPage() {
         const matchesKeyword = !currentKeyword || matchProduct(product, currentKeyword);
         return matchesKeyword && matchesFilters(product);
     });
+    //tạo ra bản sao so sánh và sắp xếp
     results = results.slice().sort(compareProducts);
     const pageCount = Math.ceil(results.length / PAGE_SIZE);
     currentPage = Math.max(1, Math.min(currentPage, Math.max(pageCount, 1)));
@@ -337,7 +356,7 @@ function setupPagination() {
 
 let overlay = null;
 let filterClone = null;
-
+//hiển thị bộ lọc trên mb
 function setupFilterPopup() {
     if (!mainFilter) return;
     prepareFilterPanel(mainFilter);
@@ -350,6 +369,7 @@ function setupFilterPopup() {
         <div class="filter_popup-header"><span>BỘ LỌC TÌM KIẾM</span><button type="button" class="filter_close" aria-label="Đóng"><span class="material-symbols-outlined">close</span></button></div>
         <div class="filter_popup-content"></div>
       </div>`;
+      //copy bộ lọc chính
     filterClone = mainFilter.cloneNode(true);
     filterClone.classList.remove("body_left");
     filterClone.classList.add("filter_clone");
@@ -368,6 +388,7 @@ function setupFilterPopup() {
     };
     filterButton.addEventListener("click", () => {
         copyPanelValues(mainFilter, filterClone);
+        //đặt bản sao thành bộ lọc hoạt động
         activePanel = filterClone;
         overlay.classList.add("show");
         document.body.classList.add("filter-open");
@@ -375,6 +396,7 @@ function setupFilterPopup() {
     overlay.querySelector(".filter_close").addEventListener("click", close);
     overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
     document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+    //nếu màn hình 1025px trở lên thì tự đóng
     window.matchMedia("(min-width: 1025px)").addEventListener("change", event => { if (event.matches) close(); });
     mainFilter.addEventListener("click", event => {
         if (event.target.closest(".apply")) activePanel = mainFilter;
@@ -389,7 +411,7 @@ function setupFilterPopup() {
 
 function applyCatalogSearch(keyword) {
     currentKeyword = String(keyword ?? new URLSearchParams(window.location.search).get("search") ?? "").trim();
-    currentPage = 1;renderPage
+    currentPage = 1;
     renderPage();
 }
 
@@ -409,6 +431,7 @@ function initializeCatalog() {
         filterState.minPrice = readPanelFilters(mainFilter).minPrice;
         filterState.maxPrice = readPanelFilters(mainFilter).maxPrice;
     }
+    //cho phép phần khác gọi hàm tìm kiếm
     window.applyCatalogSearch = applyCatalogSearch;
     window.addEventListener("popstate", () => applyCatalogSearch());
     renderPage();

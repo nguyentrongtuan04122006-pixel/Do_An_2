@@ -1,4 +1,4 @@
-﻿import { cancelSellerVoucher, createSellerVoucher, getCurrentSeller, getVouchers, getVoucherState, updateSellerVoucher } from "./voucher.js";
+import { cancelSellerVoucher, createSellerVoucher, getCurrentSeller, getVouchers, getVoucherState, updateSellerVoucher } from "./voucher.js";
 
 const list = document.getElementById("seller-voucher-list"); //	Khu vực hiển thị danh sách voucher
 const modal = document.getElementById("voucher-modal"); //Hộp thoại tạo/sửa voucher
@@ -90,7 +90,6 @@ function render() {
             : `Giảm ${money(voucher.discountValue)}`;
         const claimed = Number(voucher.claimedCount || 0);
         const quota = Number(voucher.quantity || 0);
-        const paused = !voucher.active;
         const cancelled = getVoucherState(voucher) === "cancelled";
         return `<tr>
           <td><strong>${escapeHtml(voucher.title)}</strong><span class="voucher-code-tag">${escapeHtml(voucher.code)}</span><small>Đơn tối thiểu ${money(voucher.minOrder)}</small></td>
@@ -100,7 +99,6 @@ function render() {
           <td><span class="voucher-status-pill ${escapeHtml(getVoucherState(voucher))}">${statusLabel(voucher)}</span></td>
           <td>${cancelled ? '<span class="text-secondary">Đã hủy</span>' : `<div class="voucher-row-actions">
             <button class="seller-button voucher-action-btn" type="button" data-edit-voucher="${escapeHtml(voucher.id)}" aria-label="Sửa voucher ${escapeHtml(voucher.code)}">Sửa</button>
-            <button class="seller-button voucher-action-btn" type="button" data-toggle-voucher="${escapeHtml(voucher.id)}" aria-label="${paused ? "Bật lại" : "Tạm dừng"} voucher ${escapeHtml(voucher.code)}">${paused ? "Bật lại" : "Tạm dừng"}</button>
             <button class="seller-button voucher-action-btn voucher-action-danger" type="button" data-cancel-voucher="${escapeHtml(voucher.id)}" aria-label="Hủy voucher ${escapeHtml(voucher.code)}">Hủy</button>
           </div>`}</td>
         </tr>`;
@@ -181,10 +179,10 @@ list.addEventListener("click", event => {
     if (event.target.closest("[data-open-form]")) return openModal();
     if (event.target.closest("[data-clear-search]")) return resetSearch();
     //xác định nút thao tác vs voucher
-    const button = event.target.closest("[data-edit-voucher], [data-toggle-voucher], [data-cancel-voucher]");
+    const button = event.target.closest("[data-edit-voucher], [data-cancel-voucher]");
     if (!button) return;
     try {
-        const id = button.dataset.editVoucher ?? button.dataset.toggleVoucher ?? button.dataset.cancelVoucher;
+        const id = button.dataset.editVoucher ?? button.dataset.cancelVoucher;
         const voucher = sellerVouchers().find(item => item.id === id);
         if (!voucher) throw new Error("Không tìm thấy voucher thuộc gian hàng của bạn.");
         //ktra nút có chứa thuộc tính đc chỉ định ko
@@ -193,9 +191,6 @@ list.addEventListener("click", event => {
             if (!window.confirm(`Hủy voucher ${voucher.code}? Khách hàng sẽ không thể thu thập hoặc sử dụng mã này. Voucher đã hủy không thể bật lại.`)) return;
             cancelSellerVoucher(voucher.id);
             notify(`Đã hủy voucher ${voucher.code}.`);
-        } else {
-            updateSellerVoucher(voucher.id, { active: !voucher.active });
-            notify(voucher.active ? `Đã tạm dừng voucher ${voucher.code}.` : `Đã bật lại voucher ${voucher.code}.`);
         }
         render();
     } catch (error) {

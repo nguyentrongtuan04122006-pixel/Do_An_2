@@ -12,7 +12,7 @@ function normalizedId(value) {
 function readInventorySeller() {
     let raw;
     try {
-        raw = sessionStorage.getItem("currentSeller") || localStorage.getItem("currentSeller");
+        raw = localStorage.getItem("currentSeller");
     } catch {
         throw new Error("Không thể đọc phiên đăng nhập. Vui lòng cho phép trình duyệt truy cập bộ nhớ rồi tải lại.");
     }
@@ -57,6 +57,7 @@ function renderInventoryRow(product) {
         CHO_DUYET: ["Chờ duyệt", "bg-warning-subtle text-warning-emphasis"],
         TAM_KHOA: ["Tạm khóa", "bg-danger-subtle text-danger"]
     };
+    //Object.prototype.hasOwnProperty.call(salesStatuses, product.status) kiểm tra xem product.status có phải là key riêng của object salesStatuses hay không.
     const [salesLabel, salesClass] = Object.prototype.hasOwnProperty.call(salesStatuses, product.status)
         ? salesStatuses[product.status]
         : ["Chưa xác định", "bg-secondary-subtle text-secondary"];
@@ -101,8 +102,12 @@ function initInventoryReport() {
         if (failed) return;
         const term = search.value.trim().toLocaleLowerCase("vi-VN");
         const visibleProducts = warningProducts.filter(product => {
-            const matchesStatus = filter.value === "out" ? product.stock === 0
-                : filter.value === "low" ? product.stock > 0 : true;
+            let matchesStatus = true;
+            if (filter.value === "out") {
+                matchesStatus = product.stock === 0;
+            } else if (filter.value === "low") {
+                matchesStatus = product.stock > 0;
+            }
             const matchesSearch = [product.name, product.sku, product.category]
                 .some(value => String(value ?? "").toLocaleLowerCase("vi-VN").includes(term));
             return matchesStatus && matchesSearch;
@@ -117,10 +122,12 @@ function initInventoryReport() {
         tableBody.innerHTML = visibleProducts.map(renderInventoryRow).join("");
         tableBody.querySelectorAll("img[data-inventory-image]").forEach(image => {
             function replaceBrokenImage() {
+                //Chèn ảnh thay thế ngay sau ảnh bị lỗi
                 image.insertAdjacentHTML("afterend", imagePlaceholder());
                 image.remove();
             }
             image.addEventListener("error", replaceBrokenImage, { once: true });
+            //ảnh tải xong nhưng width = 0 thì lỗi
             if (image.complete && image.naturalWidth === 0) replaceBrokenImage();
         });
     }
@@ -130,16 +137,45 @@ function initInventoryReport() {
             const seller = readInventorySeller();
             const products = getProductList();
             if (!Array.isArray(products)) throw new Error("Dữ liệu sản phẩm không hợp lệ. Vui lòng kiểm tra lại.");
-            warningProducts = products.filter(product => product
-                && normalizedId(product.sellerId) === normalizedId(seller.id)
-                && (typeof product.stock === "number" || (typeof product.stock === "string" && product.stock.trim() !== "")))
-                .map(product => ({ ...product, stock: Number(product.stock) }))
-                .filter(product => Number.isFinite(product.stock) && Number.isInteger(product.stock)
-                    && product.stock >= 0 && product.stock < LOW_STOCK_THRESHOLD)
-                .sort((a, b) => a.stock - b.stock || String(a.name ?? "").localeCompare(String(b.name ?? ""), "vi"));
+            warningProducts = [];
 
-            total.textContent = formatCount(warningProducts.length);
+            for (const product of products) {
+                // Kiểm tra sản phẩm có tồn tại không
+                if (!product) continue;
+
+                // Kiểm tra sản phẩm thuộc người bán hiện tại
+                if (normalizedId(product.sellerId) !== normalizedId(seller.id)) continue;
+
+                // Kiểm tra tồn kho có phải số hoặc chuỗi có nội dung không
+                if (typeof product.stock !== "number" &&
+                    (typeof product.stock !== "string" || product.stock.trim() === "")) {
+                    continue;
+                }
+
+                // Chuyển tồn kho thành kiểu số
+                const stock = Number(product.stock);
+                // Kiểm tra số lượng tồn kho hợp lệ
+                if (!Number.isFinite(stock) || !Number.isInteger(stock) ||
+                    stock < 0 || stock >= LOW_STOCK_THRESHOLD) {
+                    continue;
+                }
+                // Thêm sản phẩm vào danh sách cảnh báo
+                warningProducts.push({
+                    ...product,
+                    stock: stock
+                });
+            }
+            // Sắp xếp tồn kho từ thấp đến cao
+            warningProducts.sort((a, b) => {
+                if (a.stock !== b.stock) {
+                    return a.stock - b.stock;
+                }
+                return String(a.name ?? "").localeCompare(String(b.name ?? ""), "vi");
+            });
+            total.textContent = formatCount(warningProducts.length);//tổng số sp cảnh báo
+            //số sp sắp hết
             lowTotal.textContent = formatCount(warningProducts.filter(product => product.stock > 0).length);
+            //số sp hết
             outTotal.textContent = formatCount(warningProducts.filter(product => product.stock === 0).length);
             errorNotice.textContent = "";
             errorNotice.hidden = true;

@@ -1,4 +1,4 @@
-/* Màu thương hiệu, danh sách đơn hàng và khung chi tiết. */
+/* MÃ u thÆ°Æ¡ng hiá»‡u, danh sÃ¡ch Ä‘Æ¡n hÃ ng vÃ  khung chi tiáº¿t. */
 :root {
     --bs-body-font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --bs-body-font-size: .875rem;
@@ -12,22 +12,6 @@
     --bs-primary-border-subtle: #c5d3ff;
     --bs-primary-text-emphasis: #14308f;
     --bs-tertiary-bg: #f4f6fb;
-}
-
-[data-bs-theme="dark"] {
-    --bs-body-bg: #121a2e;
-    --bs-tertiary-bg: #0b1020;
-    --bs-secondary-bg: #1b2438;
-    --bs-border-color: #243049;
-    --bs-primary: #4f74ff;
-    --bs-primary-rgb: 79, 116, 255;
-    --bs-link-color: #8ba5ff;
-    --bs-link-color-rgb: 139, 165, 255;
-    --bs-link-hover-color: #aabdff;
-    --bs-link-hover-color-rgb: 170, 189, 255;
-    --bs-primary-bg-subtle: #1a2750;
-    --bs-primary-border-subtle: #2a3d7a;
-    --bs-primary-text-emphasis: #aabdff;
 }
 
 body {
@@ -46,20 +30,7 @@ body {
     --bs-btn-disabled-border-color: #1f46d6
 }
 
-[data-bs-theme="dark"] .btn-primary {
-    --bs-btn-bg: #3057ea;
-    --bs-btn-border-color: #3057ea;
-    --bs-btn-hover-bg: #4768f0;
-    --bs-btn-hover-border-color: #4768f0
-}
-
-.pagination {
-    --bs-pagination-active-bg: var(--bs-primary);
-    --bs-pagination-active-border-color: var(--bs-primary);
-    --bs-pagination-color: var(--bs-body-color)
-}
-
-/* vùng nội dung */
+/* vÃ¹ng ná»™i dung */
 .app {
     display: flex
 }
@@ -68,7 +39,7 @@ body {
     min-width: 0
 }
 
-/* tab trạng thái */
+/* tab tráº¡ng thÃ¡i */
 #tabs {
     --bs-nav-underline-link-active-color: var(--bs-primary);
     --bs-nav-underline-border-width: 2px
@@ -93,7 +64,7 @@ body {
     font-weight: 600
 }
 
-/* bảng */
+/* báº£ng */
 .orders-table th {
     font-size: .75rem;
     letter-spacing: .04em;
@@ -128,7 +99,7 @@ body {
     font-variant-numeric: tabular-nums
 }
 
-/* chi tiết đơn */
+/* chi tiáº¿t Ä‘Æ¡n */
 #detail {
     --bs-offcanvas-width: 540px
 }
@@ -229,7 +200,7 @@ body {
 #detail .offcanvas-footer {
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px))
 }
-/* Chi tiết đơn mua thực tế: tách nhãn/giá trị và cho phép xuống dòng. */
+/* Chi tiáº¿t Ä‘Æ¡n mua thá»±c táº¿: tÃ¡ch nhÃ£n/giÃ¡ trá»‹ vÃ  cho phÃ©p xuá»‘ng dÃ²ng. */
 [data-live-order] {
     --bs-offcanvas-width: 540px;
 }
@@ -266,7 +237,7 @@ body {
 [data-live-order] .tl .tm { margin-top: .25rem; line-height: 1.5; }
 [data-live-order] .offcanvas-header .badge { white-space: normal; line-height: 1.5; }
 [data-live-order] .offcanvas-footer { padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)); }
-/* Nút xử lý và chi tiết nằm cùng hàng trong bảng đơn hàng. */
+/* NÃºt xá»­ lÃ½ vÃ  chi tiáº¿t náº±m cÃ¹ng hÃ ng trong báº£ng Ä‘Æ¡n hÃ ng. */
 .orders-table .order-actions-cell {
     width: 1%;
     padding-right: 1rem;
@@ -289,7 +260,7 @@ body {
     white-space: nowrap;
 }
 
-/* Giữ đủ chỗ cho các cột trên điện thoại; bảng cuộn ngang thay vì ép chữ thành từng ký tự. */
+/* Giá»¯ Ä‘á»§ chá»— cho cÃ¡c cá»™t trÃªn Ä‘iá»‡n thoáº¡i; báº£ng cuá»™n ngang thay vÃ¬ Ã©p chá»¯ thÃ nh tá»«ng kÃ½ tá»±. */
 @media (max-width: 767.98px) {
     .orders-table {
         min-width: 680px;

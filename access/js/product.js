@@ -20,6 +20,12 @@ function isValidProductAsset(value, folder) {
         return false;
     }
 }
+const products = JSON.parse(localStorage.getItem("productList"));
+
+products.slice(0, 6).forEach(sp => {
+    sp.isFlashSale = true;
+});
+localStorage.setItem("productList", JSON.stringify(products));
 
 export function isValidProductImage(value) {
     return isValidProductAsset(value, "picture");

@@ -5,7 +5,7 @@ import { getShopList } from "./seller.js";
 const sameId = (a, b) => a != null && b != null && String(a).trim() !== "" && String(a) === String(b);
 
 export function readDashboardContext() {
-  const raw = sessionStorage.getItem("currentSeller") || localStorage.getItem("currentSeller");
+  const raw = localStorage.getItem("currentSeller");
   if (!raw) throw new Error("Vui lòng đăng nhập người bán để xem số liệu của shop.");
   const seller = JSON.parse(raw);
   if (!seller || Array.isArray(seller) || seller.id == null || String(seller.id).trim() === "") {
@@ -20,51 +20,44 @@ export function readDashboardContext() {
   if (!shop) throw new Error("Không tìm thấy gian hàng của tài khoản người bán.");
   return { seller, shop, ownedShops };
 }
-
+// Xác định timestamp tạo đơn hàng từ createdAt
 export function getOrderTimestamp(order) {
-  const value = order.createdAt;
-  if (value != null && value !== "") {
-    let time = NaN;
-    if (typeof value === "number" || /^\d+$/.test(String(value))) {
-      time = Number(value);
-    } else {
-      const iso = String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/);
-      if (iso) {
-        const [year, month, day, hour, minute, second] = iso.slice(1).map(part => Number(part || 0));
-        const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-        const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-        if (month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth[month - 1]
-          && hour <= 23 && minute <= 59 && second <= 59) time = Date.parse(value);
+  const value = order?.createdAt;
+  if (value == null || value === "") return NaN;
+
+  let time = NaN;
+  if (typeof value === "number" || /^\d+$/.test(String(value))) {
+    time = Number(value);
+  } else {
+    const iso = String(value).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?$/);
+    if (iso) {
+      const [year, month, day, hour, minute, second] = iso.slice(1).map(part => Number(part || 0));
+      const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      if (month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth[month - 1]
+        && hour <= 23 && minute <= 59 && second <= 59) {
+        time = Date.parse(value);
       }
     }
-    if (Number.isFinite(time) && time > 0 && Number.isFinite(new Date(time).getTime())) return time;
   }
-  const idTime = String(order.orderId || "").match(/^NM(\d{13})(?:-|$)/);
-  if (idTime && Number.isFinite(new Date(Number(idTime[1])).getTime())) return Number(idTime[1]);
-  const text = String(order.date || "");
-  const date = text.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|[,\s])/);
-  if (!date) return NaN;
-  const clock = text.match(/(?:^|[,\s])(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-  const [day, month, year] = date.slice(1).map(Number);
-  const hour = Number(clock?.[1] || 0), minute = Number(clock?.[2] || 0), second = Number(clock?.[3] || 0);
-  const parsed = new Date(year, month - 1, day, hour, minute, second);
-  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day
-    && parsed.getHours() === hour && parsed.getMinutes() === minute && parsed.getSeconds() === second
-    ? parsed.getTime() : NaN;
+  return Number.isFinite(time) && time > 0 && Number.isFinite(new Date(time).getTime())
+    ? time
+    : NaN;
 }
-
+//số ngày cộng or trừ
 export function shiftDays(date, count) {
   const result = new Date(date);
   result.setDate(result.getDate() + count);
   return result;
 }
-
+//Xác định khoảng thời gian thống kê trên dashboard người bán.
 export function getDashboardPeriod(mode, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (!["today", "yesterday", "days7", "days30"].includes(mode)) mode = "today";
   const days = mode === "days7" ? 7 : mode === "days30" ? 30 : 1;
   const start = shiftDays(today, mode === "yesterday" ? -1 : 1 - days);
   const end = mode === "yesterday" ? today : new Date(now.getTime() + 1);
+  // xđ ngày bắt đầu và kthuc kì trc
   const previousStart = shiftDays(start, -days);
   const previousEnd = shiftDays(end, -days);
   return {
@@ -75,7 +68,7 @@ export function getDashboardPeriod(mode, now = new Date()) {
     comparison: ({ today: "so với hôm qua", yesterday: "so với ngày trước hôm qua", days7: "so với 7 ngày trước", days30: "so với 30 ngày trước" })[mode]
   };
 }
-
+//tổng hợp dữ liệu
 export function shopDashboardData(context, sourceOrders, sourceProducts, now = new Date()) {
   if (!Array.isArray(sourceOrders) || !Array.isArray(sourceProducts)) throw new Error("Dữ liệu đơn hàng hoặc sản phẩm không hợp lệ.");
   const seen = new Set();
@@ -119,7 +112,7 @@ export function summarizeOrders(orders, start, end) {
   }
   return { orders: inPeriod.length, revenue };
 }
-
+//Xác định mức tăng, giảm hoặc không thay đổi giữa hai số liệu thống kê.
 export function describeTrend(current, previous, comparison) {
   if (current === previous) return { text: "Không đổi " + comparison, tone: "text-secondary" };
   if (previous === 0) return { text: "↑ Tăng từ 0 " + comparison, tone: "text-success" };
@@ -129,14 +122,17 @@ export function describeTrend(current, previous, comparison) {
     tone: change > 0 ? "text-success" : "text-danger"
   };
 }
-
+//Tổng hợp doanh thu theo từng mốc thời gian để hiển thị trên biểu đồ.
 export function revenueSeries(orders, period, previous = false) {
   const start = previous ? period.previousStart : period.start;
   const end = previous ? period.previousEnd : period.end;
   const hourly = period.days === 1;
   const count = hourly ? 8 : period.days;
+  //Tạo một mảng có count phần tử, trong đó index là vị trí của từng phần tử, bắt đầu từ 0.
   const boundaries = Array.from({ length: count }, (_, index) => {
+    //thống kê nhiều ngày
     if (!hourly) return shiftDays(new Date(start), index).getTime();
+    //1 ngày
     const point = new Date(start);
     point.setHours(index * 3, 0, 0, 0);
     return point.getTime();
@@ -159,7 +155,7 @@ export function revenueSeries(orders, period, previous = false) {
       : new Date(time).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }))
   };
 }
-
+//lấy thông tin người bán và tổng hợp dữ liệu thống kê để hiển thị trên Dashboard.
 export function loadSellerMetrics(now = new Date()) {
   const context = readDashboardContext();
   const model = shopDashboardData(context, getSellerOrders(), getProductList(), now);

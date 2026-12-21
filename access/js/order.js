@@ -224,7 +224,8 @@ function saveOrderStatus(order, statusCode, message) {
             if (!Number.isSafeInteger(sold) || sold < 0) {
                 throw new Error("Số lượng đã bán của sản phẩm không hợp lệ.");
             }
-            return { ...product, sold };
+            const rate = Number(product.rate) > 0 ? Number(product.rate) : 5;
+            return { ...product, sold, rate };
         });
         groupOrderState.soldCounted = true;
         saveOrderAndInventory(order.sourceKey, savedOrders, updatedProducts);
@@ -401,7 +402,7 @@ function splitOrdersByShop(savedOrders, storageKey) {
                 }
                 groupTotal = group.subtotal - groupDiscount;
             } else if (discountAmount > 0) {
-                  //nếu là voucher sàn thì sẽ tính giảm giá dựa trên phần trăm giá tiền
+                //nếu là voucher sàn thì sẽ tính giảm giá dựa trên phần trăm giá tiền
                 const share = subtotal ? group.subtotal / subtotal : 1 / shopGroups.length;
                 groupDiscount = index === shopGroups.length - 1
                     ? Math.max(0, discountAmount - allocatedDiscount)
@@ -737,7 +738,7 @@ export function getSellerOrders() {
 
     const shops = getShopList();
     const sellerOrders = [];
-   // duyệt qua local storage
+    // duyệt qua local storage
     for (let index = 0; index < localStorage.length; index++) {
         const storageKey = localStorage.key(index);
         if (!storageKey || !storageKey.startsWith("orders_user_")) {

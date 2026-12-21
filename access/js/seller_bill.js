@@ -141,8 +141,10 @@ function productItemsHtml(items, showPrice) {
 // Lấy tên các thao tác người bán được phép thực hiện ở trạng thái hiện tại.
 function availableActions(statusCode) {
     const actionNames = [];
+    //lấy các hành động trong orderActions
     for (const actionName of Object.keys(orderActions)) {
         const action = orderActions[actionName];
+        //lấy ra các trạng thái đc thực hiện tiếp sau trạng thái đó
         if (action.from.includes(statusCode)) {
             actionNames.push(actionName);
         }
@@ -159,6 +161,7 @@ function actionButton(orderIndex, actionName, label) {
     if (actionName === "cancel") {
         buttonColor = "btn-outline-danger";
     }
+    //chưa truyền nội dung thì lấy mặc định
     if (!label) {
         label = orderActions[actionName].label;
     }
@@ -214,7 +217,7 @@ function detailSection(title, content) {
         </section>`;
 }
 
-// Tạo các mục sản phẩm, thanh toán và thông tin giao nhận của một đơn hàng.
+// Hiển thị chi tiết sp
 function orderSectionsHtml(order) {
     const buyer = order.buyer || {};
     const paymentMethod = orderPaymentMethods[order.paymentMethod || "cod"] || "Phương thức không còn hỗ trợ";
@@ -269,6 +272,7 @@ function fillDetail(orderIndex) {
 
     let buttonsHtml = "";
     for (const actionName of availableActions(order.statusCode)) {
+        //tạo nút
         buttonsHtml += actionButton(orderIndex, actionName);
     }
     if (order.statusCode === "dang_giao") {
@@ -345,7 +349,7 @@ function updatePagination(totalPages) {
 
 // Lọc đơn theo tab, chia trang rồi cập nhật bảng, số lượng đơn và các nút phân trang.
 function renderSellerOrders() {
-    // Bước 1: Lấy các đơn thuộc tab trạng thái đang chọn.
+    // Lấy các đơn thuộc tab trạng thái đang chọn.
     const filteredOrders = [];
     for (const order of sellerOrders) {
         if (matchesTab(order, activeFilter)) {
@@ -364,10 +368,13 @@ function renderSellerOrders() {
     if (currentPage > totalPages) {
         currentPage = totalPages;
     }
+    //Tính vị trí bắt đầu lấy đơn hàng trong mảng
     const startIndex = (currentPage - 1) * pageSize;
+    //Lấy một phần tử của mảng từ vị trí bắt đầu đến trước vị trí kết thúc.
     const pageOrders = filteredOrders.slice(startIndex, startIndex + pageSize);
     let rowsHtml = "";
     for (const order of pageOrders) {
+        //Tìm vị trí đơn hàng trong mảng gốc sellerOrders
         const orderIndex = sellerOrders.indexOf(order);
         rowsHtml += sellerRowHtml(order, orderIndex);
     }
@@ -407,6 +414,7 @@ function loadSellerOrders() {
     try {
         sellerOrders = getSellerOrders();
         renderSellerOrders();
+        //nếu đơn hàng đang đc chọn
         if (selectedOrderKey) {
             let selectedOrderIndex = -1;
             for (let orderIndex = 0; orderIndex < sellerOrders.length; orderIndex++) {
@@ -442,13 +450,16 @@ async function performAction(orderIndex, actionName) {
         return;
     }
     const action = orderActions[actionName];
+    //Nội dung yêu cầu xác nhận nếu hành động cần hỏi.
     if (action.ask) {
         const confirmed = window.confirm(action.ask + "\nĐơn: " + order.orderId);
         if (!confirmed) {
             return;
         }
     }
+    //đánh dấu đanh cập nhật
     updatingOrder = true;
+    //khóa thao tác
     const actionButtons = document.querySelectorAll("[data-order-action]");
     actionButtons.forEach(button => { button.disabled = true; });
     try {
@@ -476,6 +487,7 @@ function handleOrderClick(event) {
         return;
     }
     const actionName = button.dataset.orderAction;
+    //nếu bấm nào nút chi tiết
     if (actionName === "detail") {
         selectedOrderKey = orderKey(order);
         fillDetail(orderIndex);
@@ -488,9 +500,11 @@ function handleOrderClick(event) {
 // Cập nhật tham số status trên URL theo tab đang chọn mà không tải lại trang.
 function updateStatusUrl() {
     const url = new URL(window.location.href);
+    //đang chọn tất cả thì xóa tham số
     if (activeFilter === "all") {
         url.searchParams.delete("status");
     } else {
+        //tách chuỗi lấy tham số đầu tiên
         url.searchParams.set("status", activeFilter.split(" ")[0]);
     }
     window.history.replaceState(window.history.state, "", url);
@@ -543,18 +557,9 @@ function handleStorageChange(event) {
     }
 }
 
-// Áp dụng giao diện sáng hoặc tối của Bootstrap theo cài đặt hệ điều hành.
-function updateTheme() {
-    let theme = "light";
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-        theme = "dark";
-    }
-    document.documentElement.setAttribute("data-bs-theme", theme);
-}
-
 // 4. KHỞI TẠO TRANG NGƯỜI BÁN
 // Gắn các sự kiện cho danh sách, chi tiết, phân trang và thay đổi dữ liệu giữa các tab.
-// Sau đó khôi phục bộ lọc, áp dụng giao diện sáng/tối và tải danh sách đơn ban đầu.
+// Sau đó khôi phục bộ lọc và tải danh sách đơn ban đầu.
 function initSellerOrders() {
     getElement("detail").addEventListener("hidden.bs.offcanvas", function () {
         selectedOrderKey = "";
@@ -566,13 +571,6 @@ function initSellerOrders() {
     window.addEventListener("storage", handleStorageChange);
 
     restoreStatusFilter();
-    if (window.matchMedia) {
-        updateTheme();
-        const media = window.matchMedia("(prefers-color-scheme: dark)");
-        if (media.addEventListener) {
-            media.addEventListener("change", updateTheme);
-        }
-    }
     loadSellerOrders();
 }
 

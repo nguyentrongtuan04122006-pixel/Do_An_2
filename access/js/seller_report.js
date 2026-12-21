@@ -68,7 +68,6 @@ function initReportNavigation() {
     Object.entries(reportViews).forEach(([mode, config]) => {
         find(config.button).addEventListener("click", () => switchReportView(mode));
     });
-    find("btnExportReport").addEventListener("click", () => window.print());
     const statusParam = new URLSearchParams(window.location.search).get("status");
     switchReportView(statusParam);
 }
